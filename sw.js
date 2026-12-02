@@ -4,7 +4,7 @@
    - Otros archivos propios (partitura.js…): la copia guardada al momento y se renueva por detrás.
    - Letras y librerías de fuera: la copia guardada al momento y se renueva por detrás.
    - Las llamadas al ranking (Google) no se tocan. */
-const V = 'neshama-v4';
+const V = 'neshama-v5';
 const CORE = ['./', 'partitura.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

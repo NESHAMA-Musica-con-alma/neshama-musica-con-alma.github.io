@@ -2896,7 +2896,7 @@ async function initNet(){
 const hasGas=()=>!!(window.google&&google.script&&google.script.run);
 /* La app vive en GitHub Pages; la hoja de Google sigue guardando ranking, grupos y códigos a través del Apps Script */
 const APP_HOME='https://neshama-musica-con-alma.github.io/';
-const API_URL='https://script.google.com/macros/s/AKfycbyg7foHquL4FGICuCgNFgpjM0zM5SprzM7tUCf5T8CzLxD_rGbwrIBcKpZVLUutUYx8/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbx6vBjLDzxJykzbfs_wzzu-SqG2vhfnTyLUFhlrVKEKsderuHXiiOIfsQlQuycMoSTY/exec';
 const IS_WEB=!hasGas()&&(/\.github\.io$/i.test(location.hostname)||!!window.__NESHAMA_WEB);
 const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isStandalone=()=>{try{return !!(navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches);}catch(e){return false;}};
