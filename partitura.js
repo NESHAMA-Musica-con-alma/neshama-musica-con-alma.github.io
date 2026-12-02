@@ -2,7 +2,7 @@
    Todo va dentro de esta función: solo deja fuera renderPartitura() y ptLeave(). ===== */
 (function(){
 "use strict";
-const PT_CSS="/* Partitura: de melodía a partitura */\n.pt [hidden]{display:none!important}\n.tabs .in{grid-template-columns:repeat(7,1fr)}\n@media (max-width:440px){.tab{font-size:11px;letter-spacing:-.02em;padding:7px 0}}\n@media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}\n.pt-lead{margin:-6px 0 14px;color:var(--muted)}\n.pt-in{margin-bottom:8px}\n.pt-in .btn{display:inline-flex;align-items:center;gap:8px;position:relative}\n.pt-in .btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}\n.pt-dot{width:11px;height:11px;border-radius:50%;background:#c2412b;box-shadow:0 0 0 2px rgba(255,255,255,.7)}\n.pt-hint{margin:6px 0 14px;font-size:14px;color:var(--muted)}\n.pt-live{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;display:grid;gap:10px}\n.pt-live label{display:flex;align-items:center;gap:8px;font-size:15px}\n.pt-live input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}\n.pt-now{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}\n.pt-now b{font:900 40px/1 var(--display);min-width:2.6em}\n.pt-clock{font:800 18px var(--display);color:var(--bad);font-variant-numeric:tabular-nums}\n.pt-trace{width:100%;height:96px;display:block;background:var(--ink-2);border:1px solid var(--line);border-radius:12px}\n.pt-st{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px;font-size:15px}\n.pt-bar{height:6px;border-radius:9px;background:var(--track);overflow:hidden}\n.pt-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .15s}\n.pt-paper{background:var(--paper);color:#2b2a22;border:1px solid var(--paper-line);border-radius:var(--r);padding:12px 12px 10px;box-shadow:0 14px 30px -22px rgba(43,42,34,.55)}\n.pt-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:1px solid var(--paper-line);padding-bottom:8px}\n.pt-paper input.pt-title{flex:1 1 200px;width:auto;font:800 19px var(--display);color:#2b2a22;background:transparent;border:0;border-bottom:1px dashed #cdbfa6;border-radius:0;padding:4px 0}\n.pt-meta{font-size:13.5px;color:#6e6858}\n.pt-sample{font-size:13.5px;color:#6e6858;margin:6px 0 0}\n.pt-score{min-height:170px;color:#2b2a22}\n.pt-score svg{display:block}\n.pt-score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-score .abcjs-note,.pt-score .abcjs-note *{cursor:ns-resize;touch-action:none}\n.pt-score.drag,.pt-score.drag *{cursor:grabbing!important}\n.pt-drag{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-130%);background:#2b2a22;color:#fff;font:800 15px var(--display,system-ui);padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}\n.pt-score .hl,.pt-score .hl *{fill:#BD6B26!important;stroke:#BD6B26}\n.pt-score .pl,.pt-score .pl *{fill:#616B38!important}\n.pt-empty{color:#6e6858;text-align:center;padding:36px 8px}\n.pt-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--paper-line);padding-top:10px}\n.pt-edit .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-edit p{flex-basis:100%;font-size:13.5px;color:#6e6858}\n.pt-play{margin:12px 0 18px}\n.pt-play audio{flex:1 1 220px;height:40px;max-width:100%}\n.pt-play small{color:var(--muted);font-size:13px}\n.pt .set label.pt-l{display:block;font-size:14px;color:var(--muted);margin-bottom:-4px}\n.pt .set .seg{margin:0}\n.pt-tempo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.pt-tempo input{width:4.6em;text-align:center;font:800 18px var(--display);color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-variant-numeric:tabular-nums}\n.pt-tempo .btn.sm{min-width:40px}\n.pt select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 10px}\n.pt-rollw{display:flex;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;overflow:hidden}\n.pt-keys{flex:none;display:block;cursor:pointer;border-right:1px solid #d8ccb8}\n.pt-roll{flex:1;min-width:0;overflow-x:auto}\n.pt-roll canvas{display:block;cursor:pointer}\n.pt-tap{width:100%;height:150px;border:0;border-radius:18px;background:var(--olive);color:#fff;font:900 26px var(--display);cursor:pointer;touch-action:manipulation}\n.pt-tap.on{background:var(--gold)}\n.pt .priv ul{margin:8px 0 0;padding-left:1.2em;font-size:14px;color:var(--muted)}\n.pt .priv li{margin:4px 0}\n.pt-head{align-items:center}\n.pt-ht{flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}\n.pt-dl{display:flex;flex-wrap:wrap;gap:6px}\n.pt-dl .btn{display:inline-flex;align-items:center;gap:6px}\n.pt-dl .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-cols{display:contents}\n@media (min-width:1100px){.pt-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.pt-paper{padding:16px 18px 12px}}\n";
+const PT_CSS="/* Partitura: de melodía a partitura */\n.pt [hidden]{display:none!important}\n.tabs .in{grid-template-columns:repeat(7,1fr)}\n@media (max-width:440px){.tab{font-size:11px;letter-spacing:-.02em;padding:7px 0}}\n@media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}\n.pt-lead{margin:-6px 0 14px;color:var(--muted)}\n.pt-in{margin-bottom:8px}\n.pt-in .btn{display:inline-flex;align-items:center;gap:8px;position:relative}\n.pt-in .btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}\n.pt-dot{width:11px;height:11px;border-radius:50%;background:#c2412b;box-shadow:0 0 0 2px rgba(255,255,255,.7)}\n.pt-hint{margin:6px 0 14px;font-size:14px;color:var(--muted)}\n.pt-live{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;display:grid;gap:10px}\n.pt-live label{display:flex;align-items:center;gap:8px;font-size:15px}\n.pt-live input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}\n.pt-now{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}\n.pt-now b{font:900 40px/1 var(--display);min-width:2.6em}\n.pt-clock{font:800 18px var(--display);color:var(--bad);font-variant-numeric:tabular-nums}\n.pt-trace{width:100%;height:96px;display:block;background:var(--ink-2);border:1px solid var(--line);border-radius:12px}\n.pt-st{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px;font-size:15px}\n.pt-bar{height:6px;border-radius:9px;background:var(--track);overflow:hidden}\n.pt-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .15s}\n.pt-paper{background:var(--paper);color:#2b2a22;border:1px solid var(--paper-line);border-radius:var(--r);padding:12px 12px 10px;box-shadow:0 14px 30px -22px rgba(43,42,34,.55)}\n.pt-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:1px solid var(--paper-line);padding-bottom:8px}\n.pt-paper input.pt-title{flex:1 1 200px;width:auto;font:800 19px var(--display);color:#2b2a22;background:transparent;border:0;border-bottom:1px dashed #cdbfa6;border-radius:0;padding:4px 0}\n.pt-meta{font-size:13.5px;color:#6e6858}\n.pt-sample{font-size:13.5px;color:#6e6858;margin:6px 0 0}\n.pt-score{min-height:170px;color:#2b2a22}\n.pt-score svg{display:block}\n.pt-score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-score .abcjs-note,.pt-score .abcjs-note *{cursor:ns-resize;touch-action:none}\n.pt-score.drag,.pt-score.drag *{cursor:grabbing!important}\n.pt-drag{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-130%);background:#2b2a22;color:#fff;font:800 15px var(--display,system-ui);padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}\n.pt-score .hl,.pt-score .hl *{fill:#BD6B26!important;stroke:#BD6B26}\n.pt-score .pl,.pt-score .pl *{fill:#616B38!important}\n.pt-empty{color:#6e6858;text-align:center;padding:36px 8px}\n.pt-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--paper-line);padding-top:10px}\n.pt-edit .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-edit p{flex-basis:100%;font-size:13.5px;color:#6e6858}\n.pt-play{margin:12px 0 18px}\n.pt-play audio{flex:1 1 220px;height:40px;max-width:100%}\n.pt-play small{color:var(--muted);font-size:13px}\n.pt .set label.pt-l{display:block;font-size:14px;color:var(--muted);margin-bottom:-4px}\n.pt .set .seg{margin:0}\n.pt-tempo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.pt-tempo input{width:4.6em;text-align:center;font:800 18px var(--display);color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-variant-numeric:tabular-nums}\n.pt-tempo .btn.sm{min-width:40px}\n.pt select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 10px}\n.pt-rollw{display:flex;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;overflow:hidden}\n.pt-keys{flex:none;display:block;cursor:pointer;border-right:1px solid #d8ccb8}\n.pt-roll{flex:1;min-width:0;overflow-x:auto}\n.pt-roll canvas{display:block;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-roll canvas.drag{cursor:grabbing!important}\n.pt-tap{width:100%;height:150px;border:0;border-radius:18px;background:var(--olive);color:#fff;font:900 26px var(--display);cursor:pointer;touch-action:manipulation}\n.pt-tap.on{background:var(--gold)}\n.pt .priv ul{margin:8px 0 0;padding-left:1.2em;font-size:14px;color:var(--muted)}\n.pt .priv li{margin:4px 0}\n.pt-head{align-items:center}\n.pt-ht{flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}\n.pt-dl{display:flex;flex-wrap:wrap;gap:6px}\n.pt-dl .btn{display:inline-flex;align-items:center;gap:6px}\n.pt-dl .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-cols{display:contents}\n@media (min-width:1100px){.pt-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.pt-paper{padding:16px 18px 12px}}\n";
 try{const s=document.createElement('style');s.id='pt-css';s.textContent=PT_CSS;document.head.appendChild(s);}catch(e){}
 /* Motor: audio -> notas -> partitura (ABC, MusicXML, MIDI). Sin dependencias. */
 const Engine = (() => {
@@ -525,7 +525,7 @@ function markup() {
       [[0, 'Sin transportar (sonido real)'], [12, 'Guitarra o bajo (una octava más alta)'], [2, 'Instrumento en Si♭ (clarinete, trompeta)'], [9, 'Instrumento en Mi♭ (saxo alto)'], [14, 'Saxo tenor'], [7, 'Instrumento en Fa (trompa)'], [-12, 'Una octava más baja']].map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join('') + '</select>' +
   '</div></div>' +
   '<div class="set"><h3>Notas que ha oído la app</h3><div class="pt-rollw"><canvas id="pt-keys" class="pt-keys" aria-label="Teclado: toca una tecla para oír su nota"></canvas><div class="pt-roll"><canvas id="pt-roll" aria-label="Notas detectadas a lo largo del tiempo"></canvas></div></div>' +
-    '<p>Puntos: la altura que oye la app. Barras: las notas escritas (toca una para seleccionarla). Líneas: pulsos y compases. A la izquierda, el teclado dice qué nota es cada altura (Do4 es el Do central); toca una tecla para oírla.</p></div>' +
+    '<p>Puntos: la altura que oye la app. Barras: las notas escritas; toca una para oírla o arrástrala arriba o abajo para cambiarla de semitono en semitono (también cambia en la partitura). Líneas: pulsos y compases. A la izquierda, el teclado dice qué nota es cada altura (Do4 es el Do central); toca una tecla para oírla.</p></div>' +
   '<details class="set priv"><summary>Consejos para que salga bien</summary><ul>' +
     '<li>Una sola voz o un solo instrumento, sin acompañamiento ni acordes.</li>' +
     '<li>Graba cerca y con poco ruido. Si cantas, usa una sílaba («na», «la») para que se separen las notas repetidas.</li>' +
@@ -627,6 +627,7 @@ function drawRoll() {
   if (!isFinite(lo)) { lo = 55; hi = 79; }
   lo = Math.floor(lo) - 3; hi = Math.ceil(hi) + 3;
   if (hi - lo < 14) { const c = (hi + lo) / 2; lo = Math.floor(c - 7); hi = lo + 14; }
+  if (rdrag) { lo = rdrag.lo; hi = rdrag.hi; }
   const rows = hi - lo + 1, rowH = Math.max(6, Math.min(12, Math.floor(360 / rows))), PAD = 4, H = rows * rowH + PAD * 2;
   const W = Math.max(box.clientWidth - 2, Math.ceil(st.duration * 60)), KW = 46;
   if (W <= 0) return;
@@ -776,6 +777,67 @@ function bubble(on) {
   const n = st.notes.find(x => x.id === drag.id); if (!n) return;
   b.textContent = nm(n.midi + st.transpose);
   b.style.left = drag.x + 'px'; b.style.top = (drag.y0 - drag.step * drag.px) + 'px';
+}
+
+/* Arrastrar las barras de «Notas que ha oído la app»: cada fila es un semitono y la partitura cambia a la vez */
+let rdrag = null, rollSkip = false;
+function rollHit(e) {
+  const cv = q('#pt-roll'); if (!cv) return null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = e.pointerType === 'touch' ? 9 : 4;
+  let best = null, bd = Infinity;
+  rollRects.forEach(o => {
+    if (x < o.x - t || x > o.x + o.w + t || y < o.y - t || y > o.y + o.h + t) return;
+    const d = Math.abs(y - (o.y + o.h / 2)) + (x < o.x ? o.x - x : x > o.x + o.w ? x - o.x - o.w : 0);
+    if (d < bd) { bd = d; best = o; }
+  });
+  return best;
+}
+function rollDown(e) {
+  if (e.button > 0 || !rollGeo) return;
+  const hit = rollHit(e); rollSkip = !!hit; if (!hit) return;
+  const n = st.notes.find(x => x.id === hit.id && !x.deleted); if (!n) return;
+  e.preventDefault(); stopPlay();
+  rdrag = { id: n.id, y0: e.clientY, x: e.clientX, base: Math.round(n.midi), midi0: n.midi, step: 0, pushed: false, moved: false, lo: rollGeo.lo, hi: rollGeo.hi, rowH: rollGeo.rowH, raf: 0 };
+  st.sel = n.id; markSel(); drawRoll();
+  q('#pt-roll').classList.add('drag');
+  window.addEventListener('pointermove', rollMove); window.addEventListener('pointerup', rollUp); window.addEventListener('pointercancel', rollUp);
+}
+function rollMove(e) {
+  const d = rdrag; if (!d) return;
+  e.preventDefault(); d.x = e.clientX;
+  if (Math.abs(d.y0 - e.clientY) > 4) d.moved = true;
+  const k = Math.max(d.lo - d.base, Math.min(d.hi - d.base, Math.round((d.y0 - e.clientY) / d.rowH)));
+  rollBubble();
+  if (k === d.step) return;
+  const n = st.notes.find(x => x.id === d.id); if (!n) return;
+  if (!d.pushed) { st.undo.push(JSON.stringify(st.notes)); d.pushed = true; }
+  d.step = k; n.midi = d.base + k;
+  beep(n.midi, 0.35); drawRoll(); rollBubble();
+  if (!d.raf) d.raf = requestAnimationFrame(() => {
+    d.raf = 0; if (rdrag !== d) return;
+    render(); rollBubble();
+    q('#pt-elab').textContent = 'Nota: ' + nm(n.midi + st.transpose) + '. Suelta para dejarla ahí.';
+  });
+}
+function rollUp() {
+  const d = rdrag; if (!d) return; rdrag = null;
+  if (d.raf) cancelAnimationFrame(d.raf);
+  window.removeEventListener('pointermove', rollMove); window.removeEventListener('pointerup', rollUp); window.removeEventListener('pointercancel', rollUp);
+  const cv = q('#pt-roll'); if (cv) cv.classList.remove('drag');
+  rollBubble();
+  const n = st.notes.find(x => x.id === d.id);
+  if (d.pushed && d.step === 0 && n) { n.midi = d.midi0; st.undo.pop(); }
+  if (d.pushed) render(); else drawRoll();
+  if (!d.moved && n) beep(n.midi, 0.4);
+}
+function rollBubble() {
+  let b = q('#pt-drag'); const d = rdrag;
+  if (!d) { if (b && !drag) b.remove(); return; }
+  const n = st.notes.find(x => x.id === d.id), cv = q('#pt-roll'); if (!n || !cv || !rollGeo) return;
+  if (!b) { b = document.createElement('div'); b.id = 'pt-drag'; b.className = 'pt-drag'; document.body.appendChild(b); }
+  const r = cv.getBoundingClientRect();
+  b.textContent = nm(n.midi);
+  b.style.left = d.x + 'px'; b.style.top = (r.top + rollGeo.PAD + (rollGeo.hi - n.midi) * rollGeo.rowH) + 'px';
 }
 
 /* ---------- reproducción ---------- */
@@ -1000,6 +1062,7 @@ function bind() {
   q('#pt-trans').onchange = e => { st.transpose = +e.target.value; savePrefs(); render(); };
   q('#pt-zip').onclick = saveZip; q('#pt-pdf').onclick = savePdf;
   q('#pt-roll').onclick = e => {
+    if (rollSkip) { rollSkip = false; return; }
     const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const hit = rollRects.find(o => x >= o.x - 3 && x <= o.x + o.w + 3 && y >= o.y - 4 && y <= o.y + o.h + 4);
     st.sel = hit ? hit.id : null; markSel(); drawRoll();
@@ -1010,6 +1073,10 @@ function bind() {
     const r = e.target.getBoundingClientRect(), y = e.clientY - r.top, m = rollGeo.hi - Math.floor((y - rollGeo.PAD) / rollGeo.rowH);
     if (m >= rollGeo.lo && m <= rollGeo.hi) beep(m, 0.6);
   };
+  const rollEl = q('#pt-roll');
+  rollEl.addEventListener('pointerdown', rollDown);
+  rollEl.addEventListener('pointermove', e => { if (!rdrag && e.pointerType === 'mouse') rollEl.style.cursor = rollHit(e) ? 'ns-resize' : 'pointer'; });
+  rollEl.addEventListener('touchmove', e => { if (rdrag) e.preventDefault(); }, { passive: false });
   const scoreEl = q('#pt-score');
   scoreEl.addEventListener('pointerdown', dragStart);
   scoreEl.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
