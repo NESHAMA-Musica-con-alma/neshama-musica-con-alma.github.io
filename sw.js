@@ -1,11 +1,11 @@
 /* Neshamá · Música con alma: funciona sin conexión (menos el ranking).
    - La página: primero la red (así llegan las versiones nuevas) y, si no hay conexión, la copia guardada.
    - Sonidos e iconos (no cambian): la copia guardada y, si falta, la red.
-   - Otros archivos propios (partitura.js…): la copia guardada al momento y se renueva por detrás.
+   - Otros archivos propios (partitura.js…): primero la red, para que los cambios lleguen a la primera; sin conexión, la copia guardada.
    - Letras y librerías de fuera: la copia guardada al momento y se renueva por detrás.
    - Las llamadas al ranking (Google) no se tocan. */
-const V = 'neshama-v7';
-const CORE = ['./', 'partitura.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const V = 'neshama-2458d228';
+const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -32,6 +32,18 @@ async function pageFirstNetwork(req) {
   } catch (e) {
     const cached = await c.match('./');
     if (cached) return cached;
+    throw e;
+  }
+}
+async function networkFirst(req) {
+  const c = await caches.open(V);
+  try {
+    const res = await Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, ko) => setTimeout(() => ko(new Error('lento')), 5000))]);
+    if (res && res.ok) c.put(req, res.clone());
+    return res;
+  } catch (e) {
+    const hit = await c.match(req) || await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
     throw e;
   }
 }
@@ -62,7 +74,7 @@ self.addEventListener('fetch', e => {
     } else if (/\/(sounds|icons)\//.test(u.pathname)) {
       e.respondWith(cacheFirst(req));
     } else if (!u.pathname.endsWith('/sw.js')) {
-      e.respondWith(staleWhileRevalidate(req));
+      e.respondWith(networkFirst(req));
     }
     return;
   }
