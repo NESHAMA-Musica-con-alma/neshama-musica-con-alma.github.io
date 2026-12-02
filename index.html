@@ -1225,9 +1225,10 @@ function sanitizeP(d){
   if(d.st&&typeof d.st==='object')b.st={n:Math.max(0,d.st.n|0),best:Math.max(0,d.st.best|0),last:String(d.st.last||'').slice(0,10)};
   if(Array.isArray(d.bd))b.bd=d.bd.filter(k=>BADGES.some(x=>x.k===k));
   if(Array.isArray(d.hist))b.hist=d.hist.filter(h=>h&&typeof h==='object'&&(MODE_KEYS.includes(h.m)||h.m==='reto')).slice(-MAXH).map(h=>{const o={t:Number(h.t)||0,m:h.m,l:h.l|0,s:Math.max(0,Math.round(Number(h.s)||0)),x:Math.max(0,Math.round(Number(h.x)||0)),a:Math.max(0,Math.min(100,h.a|0))};if(h.d)o.d=String(h.d).slice(0,10);if(h.rm&&MODE_KEYS.includes(h.rm))o.rm=h.rm;return o;});
+  if(d.snd&&BANKS[d.snd])b.snd=d.snd;
   b.updated=Number(d.updated)||0;return b;
 }
-function meDoc(){return JSON.parse(JSON.stringify({nick:ME.nick,av:ME.av,inst:(ME.insts||[ME.inst])[0],insts:ME.insts||[ME.inst],xp:ME.xp,g:ME.g,lv:ME.lv,st:ME.st,bd:ME.bd,hist:ME.hist,updated:ME.updated}));}
+function meDoc(){return JSON.parse(JSON.stringify({nick:ME.nick,av:ME.av,inst:(ME.insts||[ME.inst])[0],insts:ME.insts||[ME.inst],xp:ME.xp,g:ME.g,lv:ME.lv,st:ME.st,bd:ME.bd,hist:ME.hist,snd:ME.snd,updated:ME.updated}));}
 const meKey=()=>'neshama-oido-me:'+(NET.uid||'local');
 function loadLocal(key){let s=null;try{s=localStorage.getItem(key);}catch(e){}if(!s)try{s=sessionStorage.getItem(key);}catch(e){}try{return s?sanitizeP(JSON.parse(s)):null;}catch(e){return null;}}
 function storeLocal(){const v=JSON.stringify(meDoc()),k=meKey(),keep=!NET.uid||NET.rem;
@@ -1824,7 +1825,10 @@ function renderTuner(){
 const VIEWS=['jugar','acordes','afinar','partitura','ranking','progreso','ajustes'];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},4200);}
 function route(){const h=(location.hash||'').replace('#','');VIEW=VIEWS.includes(h)?h:'jugar';if(VIEW!=='afinar'&&(TU.on||TU.ref.length)){tuStop();tuRefStop();}if(VIEW!=='partitura'&&window.ptLeave)ptLeave();VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==VIEW;});$$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.v===VIEW?'page':'false'));renderView();}
-function renderAll(){renderHeader();renderView();}
+function setSnd(k){if(!BANKS[k])return;S.cfg.snd=k;saveCfg();updSndBtn();if(ME.snd!==k){ME.snd=k;ME.updated=Date.now();saveMe();}try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}
+/* Si el perfil trae instrumento (por ejemplo, al entrar con tu código en otro móvil), se usa ese */
+function syncSnd(){if(ME.snd&&BANKS[ME.snd]&&S.cfg.snd!==ME.snd){S.cfg.snd=ME.snd;saveCfg();updSndBtn();try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}}
+function renderAll(){syncSnd();renderHeader();renderView();}
 function renderView(){({jugar:renderHome,acordes:renderChords,afinar:renderTuner,partitura:()=>{if(window.renderPartitura)renderPartitura();},ranking:renderRanking,progreso:renderProgress,ajustes:renderSettings})[VIEW]();}
 function renderHeader(){
   const av=$('#me-av');av.style.setProperty('--c',COLS[ME.av||0]);av.textContent=(ME.nick||'?').charAt(0).toUpperCase();
@@ -2006,7 +2010,7 @@ function renderSettings(){
   $$('[data-skin]',v).forEach(b=>b.onclick=()=>{S.cfg.skin=b.dataset.skin;saveCfg();applySkin();renderSettings();});
   $$('[data-reg]',v).forEach(b=>b.onclick=()=>{S.cfg.reg=b.dataset.reg;saveCfg();renderSettings();});
   $$('[data-staff]',v).forEach(b=>b.onclick=()=>{S.cfg.staff=b.dataset.staff==='true';saveCfg();renderSettings();});
-  $$('[data-snd]',v).forEach(b=>b.onclick=()=>{S.cfg.snd=b.dataset.snd;saveCfg();renderSettings();});
+  $$('[data-snd]',v).forEach(b=>b.onclick=()=>{setSnd(b.dataset.snd);renderSettings();});
   $('#vol').oninput=e=>{S.cfg.vol=+e.target.value;saveCfg();};
   $$('[data-room]',v).forEach(b=>b.onclick=()=>{S.cfg.room=b.dataset.room;saveCfg();setRoom();renderSettings();});
   const showState=()=>{const e=$('#snd-state');if(!e)return;const b=SB[S.cfg.snd];e.textContent=!b||b.state==='idle'?'':b.state==='loading'?'Descargando '+BANKS[S.cfg.snd].label.toLowerCase()+'…':b.state==='ready'?BANKS[S.cfg.snd].label+' '+BANKS[S.cfg.snd].ready+'.':'No se ha podido descargar: suena una versión sintetizada.';};
@@ -2174,7 +2178,7 @@ function openSound(){
     const state=t=>{$('#sd-state',box).textContent=t;};
     $('#sd-close',box).onclick=closeSheet;
     $$('.snd-opt',box).forEach(b=>b.onclick=async()=>{
-      const k=b.dataset.snd;S.cfg.snd=k;saveCfg();updSndBtn();$$('.snd-opt',box).forEach(x=>x.setAttribute('aria-pressed',x===b));
+      const k=b.dataset.snd;setSnd(k);$$('.snd-opt',box).forEach(x=>x.setAttribute('aria-pressed',x===b));
       ac();const B=BANKS[k];if(!SB[k]||SB[k].state!=='ready')state('Descargando '+B.label.toLowerCase()+'…');
       const ok=await Promise.race([loadBank(k),sleep(6000).then(()=>false)]);if(S.cfg.snd!==k)return;
       state(ok?B.label+' '+B.ready+'. Así suena:':'No se ha podido descargar: de momento suena una versión sintetizada.');
