@@ -4,7 +4,7 @@
    - Otros archivos propios (partitura.js…): primero la red, para que los cambios lleguen a la primera; sin conexión, la copia guardada.
    - Letras y librerías de fuera: la copia guardada al momento y se renueva por detrás.
    - Las llamadas al ranking (Google) no se tocan. */
-const V = 'neshama-2458d228';
+const V = 'neshama-0a4da613';
 const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

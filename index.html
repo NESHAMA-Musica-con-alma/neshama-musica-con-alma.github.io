@@ -681,6 +681,47 @@ table.adv{min-width:460px}
 .inst-tip{display:grid;gap:6px;background:var(--banner-bg);border:1px solid var(--banner-line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
 .inst-tip p{margin:0;font-size:14px}.inst-tip .link{justify-self:start}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Pantallas anchas (ordenador): en el móvil estas envolturas no cambian nada */
+.dk-top,.dk-ch,.dk-tu,.dk2,.dk-a,.dk-b{display:contents}
+@media (min-width:1100px){
+  html{scroll-padding-top:76px}
+  #app{max-width:1200px;padding:calc(env(safe-area-inset-top) + 80px) 28px 40px}
+  .tabs{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 8px) 24px 8px}
+  .tabs .in{max-width:1200px;gap:6px}
+  .tab{flex-direction:row;justify-content:center;gap:8px;font-size:14.5px;padding:10px 6px}
+  .tab svg{width:20px;height:20px}
+  .toast{bottom:28px}
+  .dk2,.dk-ch,.dk-tu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+  .dk-a,.dk-b{display:block;min-width:0}
+  .dk-b>.vh2:first-child{margin-top:0}
+  /* Jugar */
+  .dk-top{display:flex;gap:16px;margin-bottom:26px}
+  .dk-top>*{flex:1 1 0;min-width:0;margin:0}
+  .modes{grid-template-columns:repeat(3,1fr);gap:14px}
+  .mode.wide{grid-column:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  .mode.wide .art{height:84px;display:flex;align-items:center;justify-content:center;padding:2px}
+  .mode.wide .art svg{height:100%;width:auto;max-width:100%}
+  .mode.wide .mtext{flex:1}
+  /* Acordes */
+  .dk-ch{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .dk-ch>.ch-head{grid-column:1;grid-row:1}
+  .dk-ch>.ch-cards{grid-column:1;grid-row:2;margin-top:0}
+  .dk-ch>.ch-pick{grid-column:2;grid-row:1/3;position:sticky;top:84px}
+  /* Afinar */
+  .dk-tu{margin-bottom:14px}
+  .dk-tu>.tu-card{position:sticky;top:84px;margin:0;padding:18px 20px 20px}
+  .dk-tu .tu-g{max-width:380px}
+  .dk-b>.tu-strs .tu-s{min-height:64px}
+  /* Progreso */
+  .mcards{grid-template-columns:repeat(3,1fr)}
+  .cal{max-width:640px}
+  .badges{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  /* Ajustes: dos columnas */
+  #v-ajustes{columns:2;column-gap:20px}
+  #v-ajustes>.vh{column-span:all}
+  #v-ajustes>.set{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -736,7 +777,7 @@ table.adv{min-width:460px}
 <div class="sheet" id="sheet" hidden><div class="box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="partitura.js?v=b4929c0a21"></script>
+<script src="partitura.js?v=775d1f30cb"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -1465,7 +1506,7 @@ function renderChords(){
     C.inv+'.ª inversión: el mismo acorde con '+chName(C.bass.sp)+' ('+C.bass.lab+') en el bajo. Se escribe '+C.sym+'.';
   const posTxt=V?(V.opens&&V.mn<=4?'Posición abierta':V.barre?'Cejilla en el traste '+V.barre.f:'Desde el traste '+V.mn):'';
   v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Elige la nota, el tipo y la inversión: verás cómo se pone en la guitarra y en el teclado, y podrás escucharlo.</p>'+
-    '<div class="ch-head"><div class="ch-title"><b>'+esc(C.name)+'</b><span class="ch-sym">'+esc(C.sym)+'</span></div>'+(C.inv?'<p class="ch-sub">con '+esc(chName(C.bass.sp))+' en el bajo</p>':'')+
+    '<div class="dk-ch"><div class="ch-head"><div class="ch-title"><b>'+esc(C.name)+'</b><span class="ch-sym">'+esc(C.sym)+'</span></div>'+(C.inv?'<p class="ch-sub">con '+esc(chName(C.bass.sp))+' en el bajo</p>':'')+
     '<div class="ch-tones">'+C.tones.map(t=>'<span class="ch-tone'+(t===C.bass?' bass':'')+'" style="--c:var(--n'+t.sp[0]+')"><b>'+esc(chName(t.sp))+'</b><small>'+t.lab+'</small></span>').join('')+'</div></div>'+
     '<div class="ch-pick"><h3>Nota</h3><div class="ch-roots">'+CH_ROOTS.map(r=>'<button type="button" data-r="'+r.pc+'" aria-pressed="'+(r.pc===CH.r)+'">'+r.b.replace(' ','<br>')+'</button>').join('')+'</div>'+
     '<h3>Tipo</h3><div class="ch-types">'+CH_TYPES.map(t=>'<button type="button" data-t="'+t.k+'" aria-pressed="'+(t.k===CH.t)+'">'+esc(t.b)+'</button>').join('')+'</div>'+
@@ -1475,7 +1516,7 @@ function renderChords(){
         '<div class="ch-play"><button class="btn sm" type="button" data-p="strum">Rasguear</button><button class="btn ghost sm" type="button" data-p="arp">Nota a nota</button></div>'
        :'<p class="ch-postxt">No hay una forma cómoda de tocar este acorde con esta nota en el bajo. Prueba otra inversión.</p>')+
     '</section><section class="ch-card"><div class="ch-ch"><h2>Teclado</h2></div><p class="ch-postxt">'+pn.map(m=>chName(chToneOf(C,m).sp)).join(' · ')+'</p><div class="ch-kbw">'+chKeysSVG(C,pn)+'</div><p class="ch-note">Toca una tecla para oírla.</p>'+
-      '<div class="ch-play"><button class="btn sm" type="button" data-p="piano">Escuchar en el piano</button><button class="btn ghost sm" type="button" data-p="parp">Nota a nota</button></div></section></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
+      '<div class="ch-play"><button class="btn sm" type="button" data-p="piano">Escuchar en el piano</button><button class="btn ghost sm" type="button" data-p="parp">Nota a nota</button></div></section></div></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
   $$('#v-acordes [data-mode]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.mode;renderChords();});
   $$('#v-acordes [data-r]').forEach(b=>b.onclick=()=>{CH.r=+b.dataset.r;CH.v=-1;renderChords();});
   $$('#v-acordes [data-t]').forEach(b=>b.onclick=()=>{CH.t=b.dataset.t;CH.i=0;CH.v=-1;renderChords();});
@@ -1749,7 +1790,7 @@ function tuShow(now){
   const sel=tuSel(),o=sel.o,E=id=>document.getElementById(id);
   const lv=E('tu-lvl');if(lv)lv.style.width=(TU.on?Math.max(0,Math.min(100,(20*Math.log10(TU.lvl+1e-9)+62)*2)):0)+'%';
   let st='idle',c=0,name='—',sub='',hz='',hint='',mi=-1;
-  if(!TU.on){sub=TU.busy?'Abriendo el micrófono…':'Micrófono apagado';hint=o?'Toca una cuerda de abajo para oír su nota.':'';}
+  if(!TU.on){sub=TU.busy?'Abriendo el micrófono…':'Micrófono apagado';hint=o?'Toca una cuerda '+(matchMedia('(min-width:1100px)').matches?'de la derecha':'de abajo')+' para oír su nota.':'';}
   else if(now<TU.refUntil){sub='Suena la nota de referencia…';hint='Cuando termine, toca tu cuerda.';}
   else if(!TU.cur){sub=o?(TU.lock>=0?'Fijada: '+tuStrNo(o,TU.lock)+' cuerda':'Toca una cuerda al aire'):'Toca o canta una nota';hint='Te escucho…';}
   else{
@@ -1803,14 +1844,14 @@ function renderTuner(){
   const mic=TU.on?'<button class="btn ghost sm" type="button" id="tu-off">Apagar el micrófono</button>'
     :'<button class="btn" type="button" id="tu-on"'+(TU.busy?' disabled':'')+'><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>'+(TU.busy?'Abriendo…':'Activar el micrófono')+'</button>';
   v.innerHTML='<h1 class="vh">Afinador</h1>'+inst+opts+(o&&o.d?'<p class="muted small tu-d">'+esc(o.d)+'</p>':'')+
-    '<section class="tu-card" id="tu-card" data-st="idle">'+gauge+
+    '<div class="dk-tu"><section class="tu-card" id="tu-card" data-st="idle">'+gauge+
       '<div class="tu-read"><b id="tu-name">—</b><span id="tu-cents" class="tu-cents"></span></div><p class="tu-sub" id="tu-sub"></p><p class="tu-hint" id="tu-hint" aria-live="polite"></p><p class="tu-hz" id="tu-hz"></p>'+
       '<div class="tu-lv" aria-hidden="true"><i id="tu-lvl"></i></div>'+
-      '<div class="tu-mic">'+mic+'</div>'+(TU.err?'<p class="tu-err" role="alert">'+esc(TU.err)+'</p>':'')+'</section>'+
+      '<div class="tu-mic">'+mic+'</div>'+(TU.err?'<p class="tu-err" role="alert">'+esc(TU.err)+'</p>':'')+'</section><div class="dk-b">'+
     strs+'<p class="small muted tu-help">'+help+'</p>'+(I.tip?'<p class="tu-tip">'+esc(I.tip)+'</p>':'')+
     '<div class="tu-a4"><span><b>La de referencia</b><small>Casi siempre 440 Hz. Cámbialo solo para tocar con un instrumento que no se pueda afinar, como un piano a 442.</small></span>'+
-      '<div class="tu-step"><button type="button" data-a4="-1" aria-label="Bajar el La">−</button><b>'+tuA4()+' Hz</b><button type="button" data-a4="1" aria-label="Subir el La">+</button></div></div>'+
-    '<p class="small muted tu-priv"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> El sonido se analiza en tu propio móvil: no se graba ni se envía a ningún sitio. El micrófono se apaga al salir del afinador.</p>';
+      '<div class="tu-step"><button type="button" data-a4="-1" aria-label="Bajar el La">−</button><b>'+tuA4()+' Hz</b><button type="button" data-a4="1" aria-label="Subir el La">+</button></div></div></div></div>'+
+    '<p class="small muted tu-priv"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> El sonido se analiza en tu propio dispositivo: no se graba ni se envía a ningún sitio. El micrófono se apaga al salir del afinador.</p>';
   $$('#v-afinar [data-ti]').forEach(b=>b.onclick=()=>{const k=b.dataset.ti,I2=TUNS[k];S.cfg.tun={i:k,o:I2.opts?I2.opts[0].k:''};saveCfg();TU.lock=-1;TU.done.clear();tuRefStop();tuSetup();renderTuner();});
   $$('#v-afinar [data-to]').forEach(b=>b.onclick=()=>{S.cfg.tun={i:tuSel().i,o:b.dataset.to};saveCfg();TU.lock=-1;TU.done.clear();TU.cur=null;TU.hist=[];renderTuner();});
   $$('#v-afinar .tu-s').forEach(b=>b.onclick=()=>{const j=+b.dataset.s;TU.lock=j;tuRef(tuSel().o.s[j]);renderTuner();});
@@ -1857,9 +1898,9 @@ function renderHome(){
   '<div class="rankbox"><div class="rank-row"><b>'+rk.name+'</b><span class="grow"></span><small>'+ME.xp.toLocaleString('es-ES')+' XP'+(rk.to?' · faltan '+(rk.to-ME.xp).toLocaleString('es-ES')+' para '+rk.next:'')+'</small></div>'+
   '<div class="xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Progreso hasta el siguiente rango"><i style="width:'+Math.max(3,pct)+'%"></i></div>'+
   '<div class="chips"><span class="chip">Racha <b>'+strk+' '+(strk===1?'día':'días')+'</b></span><span class="chip">Esta semana <b>'+weekGames(ME)+(weekGames(ME)===1?' partida':' partidas')+'</b></span><button type="button" class="chip chip-btn" id="home-snd">'+(SND_ICON[S.cfg.snd]||'')+'Suena: <b>'+(BANKS[S.cfg.snd]||BANKS.piano).label+'</b></button></div></div></section>'+
-  '<div class="reto'+(rt?' done':'')+'"><div class="ico">'+(rt?'<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="var(--olive)"/><path d="M15 27l7 7 15-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':brandMark(52,ORANGE))+'</div><div class="txt"><b>Reto del día · '+MODES[retoMode(0)].name+(rt?' <span class="done-tag">Hecho hoy</span>':'')+'</b><p>'+(rt?('Has hecho '+rt.s+' puntos con un '+rt.a+' % de aciertos. Mañana toca '+endDot(MODES[retoMode(1)].name)):(RETO_PLAN[retoMode(0)].length+' '+RETO_UNIT[retoMode(0)]+', iguales para todo el grupo. Solo cuenta el primer intento. Mañana: '+endDot(MODES[retoMode(1)].name)))+'</p></div>'+
+  '<div class="dk-top"><div class="reto'+(rt?' done':'')+'"><div class="ico">'+(rt?'<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="var(--olive)"/><path d="M15 27l7 7 15-16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':brandMark(52,ORANGE))+'</div><div class="txt"><b>Reto del día · '+MODES[retoMode(0)].name+(rt?' <span class="done-tag">Hecho hoy</span>':'')+'</b><p>'+(rt?('Has hecho '+rt.s+' puntos con un '+rt.a+' % de aciertos. Mañana toca '+endDot(MODES[retoMode(1)].name)):(RETO_PLAN[retoMode(0)].length+' '+RETO_UNIT[retoMode(0)]+', iguales para todo el grupo. Solo cuenta el primer intento. Mañana: '+endDot(MODES[retoMode(1)].name)))+'</p></div>'+
   '<button class="btn sm'+(rt?' ghost':'')+'" id="go-reto" type="button">'+(rt?'Practicar':'Jugar')+'</button></div>'+
-  forYouHTML()+
+  forYouHTML()+'</div>'+
   '<div class="sec-h"><h2>Elige un juego</h2><button class="link" type="button" id="see-theory">Ver teoría</button></div>'+
   GROUPS.map(([gname,keys])=>'<h3 class="grp">'+gname+'</h3><div class="modes">'+keys.map(k=>{const i=MODE_KEYS.indexOf(k),M=MODES[k],lv=ME.lv[k],max=M.levels.length;
     const foot='<div class="mfoot"><span class="lvl">Nivel '+lv+' de '+max+'</span><span class="pips">'+Array.from({length:max},(_,j)=>'<i class="'+(j<lv?'on':'')+'"></i>').join('')+'</span></div>';
@@ -1919,18 +1960,18 @@ function renderRanking(){
   const v=$('#v-ranking'),rows=board(RK),ps=allPlayers().filter(p=>p.g>0).sort((a,b)=>b.xp-a.xp);
   const multi=NET.mode==='gas'&&NET.group&&Object.keys(NET.groups).length>1;
   v.innerHTML='<h2 class="vh">'+(multi&&NET.scope==='all'?'Ranking de todos los grupos':NET.mode==='gas'&&NET.group?'Ranking de '+esc(NET.group.name):'Ranking del grupo')+'</h2>'+
-  (multi?'<div class="seg">'+[['mine','Mi grupo'],['all','Todos los grupos']].map(([k,t])=>'<button type="button" aria-pressed="'+(NET.scope===k)+'" data-sc="'+k+'">'+t+'</button>').join('')+'</div>':'')+
+  '<div class="dk2"><div class="dk-a">'+(multi?'<div class="seg">'+[['mine','Mi grupo'],['all','Todos los grupos']].map(([k,t])=>'<button type="button" aria-pressed="'+(NET.scope===k)+'" data-sc="'+k+'">'+t+'</button>').join('')+'</div>':'')+
   '<div class="seg" role="tablist">'+[['semana','Esta semana'],['total','Total'],['reto','Reto de hoy']].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(RK===k)+'" data-rk="'+k+'">'+t+'</button>').join('')+'</div>'+
   (NET.status==='offline'?'<p class="note">Sin conexión al ranking compartido: aquí solo aparecen tus datos.</p>':'')+
   (RK==='semana'?'<p class="note">Se reinicia cada lunes. Cuentan los puntos de todas las partidas de la semana.</p>':RK==='reto'?'<p class="note">Reto del '+fmtToday()+': '+MODES[retoMode(0)].name+'. Solo cuenta el primer intento de cada uno.</p>':'')+
   '<ol class="board">'+(rows.length?rows.map((r,i)=>rowHTML(r,i)).join(''):'<li class="empty">'+(RK==='reto'?'Nadie ha jugado el reto de hoy. ¡Estrénalo tú!':'Todavía no hay puntos aquí.')+'</li>')+'</ol>'+
   (NET.mode==='gas'&&NET.appUrl&&NET.registered&&!isFreeG()?'<p style="margin-top:14px"><button class="btn ghost sm wa" type="button" id="rk-invite">Invitar a '+esc((NET.group&&NET.group.name)||'tu grupo')+' (código o QR)</button></p>':'')+
-  sectionsHTML()+
+  sectionsHTML()+'</div><div class="dk-b">'+
   '<h3 class="vh2">Avances del grupo</h3>'+
   (ps.length?'<div class="tbl-wrap"><table class="adv"><thead><tr><th>Músico</th><th>Niveles superados</th><th>Semana</th><th>Racha</th></tr></thead><tbody>'+
     ps.map(p=>{const tot=MODE_KEYS.reduce((a,k)=>a+MODES[k].levels.length-1,0),done=MODE_KEYS.reduce((a,k)=>a+p.lv[k]-1,0);
       return '<tr><td><span class="rowx">'+avHTML(p)+'<b>'+esc(p.nick)+'</b></span></td><td><span class="mini-lv">'+MODE_KEYS.map(k=>{const max=MODES[k].levels.length,lv=p.lv[k];return '<i title="'+MODES[k].name+': nivel '+lv+' de '+max+'" style="--c:'+COLS[MODES[k].col]+'"><b style="height:'+Math.round(100*lv/max)+'%"></b></i>';}).join('')+'</span><span class="num small">'+done+' de '+tot+'</span></td><td class="num">'+weekGames(p)+(weekGames(p)===1?' partida':' partidas')+'</td><td class="num">'+streakNow(p)+' d</td></tr>';}).join('')+
-    '</tbody></table></div><p class="note" style="margin-top:8px">Cada barrita es un juego, en el orden de la portada: cuanto más alta, más niveles superados. Mantén el dedo o el ratón encima para ver cuál es.</p>':'<p class="empty">Cuando alguien juegue, aquí verás en qué nivel va cada uno.</p>');
+    '</tbody></table></div><p class="note" style="margin-top:8px">Cada barrita es un juego, en el orden de la portada: cuanto más alta, más niveles superados. Mantén el dedo o el ratón encima para ver cuál es.</p>':'<p class="empty">Cuando alguien juegue, aquí verás en qué nivel va cada uno.</p>')+'</div></div>';
   $$('[data-rk]',v).forEach(b=>b.onclick=()=>{RK=b.dataset.rk;renderRanking();});
   $$('[data-sc]',v).forEach(b=>b.onclick=()=>{NET.scope=b.dataset.sc;renderRanking();});
   const ri=$('#rk-invite');if(ri)ri.onclick=openInvite;
@@ -2975,7 +3016,7 @@ async function gasFlush(){
   }catch(e){dirty=true;NET.status='offline';}
   renderAll();
 }
-const PRIV_TXT='Para el ranking guardamos solo tu apodo, tu grupo, lo que haces en el grupo y tus puntos, en una hoja de cálculo de Google que gestiona el grupo Neshamá. La página de la app la sirve GitHub, pero tus datos no se guardan allí. Tu código se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono. En tu dispositivo solo se guarda tu código si marcas «Recordarme en este dispositivo». Las visitas se cuentan sin saber quién eres. El afinador escucha solo en tu móvil: no graba ni envía ningún sonido. Puedes borrar tu cuenta cuando quieras desde Ajustes, o pedirlo por Instagram a @neshama.almaymusica.';
+const PRIV_TXT='Para el ranking guardamos solo tu apodo, tu grupo, lo que haces en el grupo y tus puntos, en una hoja de cálculo de Google que gestiona el grupo Neshamá. La página de la app la sirve GitHub, pero tus datos no se guardan allí. Tu código se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono. En tu dispositivo solo se guarda tu código si marcas «Recordarme en este dispositivo». Las visitas se cuentan sin saber quién eres. El afinador escucha solo en tu dispositivo: no graba ni envía ningún sonido. Puedes borrar tu cuenta cuando quieras desde Ajustes, o pedirlo por Instagram a @neshama.almaymusica.';
 const fmtKey=v=>{const c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);return c.length>4?c.slice(0,4)+'-'+c.slice(4):c;};
 const personalLink=code=>toolLink()+'?k='+encodeURIComponent(fmtKey(code));
 const remBox=(id,on)=>'<label class="rem"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><span><b>Recordarme en este dispositivo</b><small>Así no tendrás que escribir tu código cada vez. No lo marques en un dispositivo que compartas.</small></span></label>';
