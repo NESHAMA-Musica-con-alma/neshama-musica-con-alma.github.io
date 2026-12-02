@@ -1987,12 +1987,12 @@ function renderSettings(){
   '<div class="set"><h3>Neshamá en Instagram</h3><p>Fotos, vídeos y próximas actuaciones del grupo.</p><div><a class="btn ghost sm" href="https://www.instagram.com/neshama.almaymusica/" target="_blank" rel="noopener">@neshama.almaymusica</a></div></div>'+
   '<div class="set"><h3>Ajuste de retraso</h3><p>Los altavoces y auriculares bluetooth tardan en sonar. Calibra una vez en cada móvil u ordenador para que Eco y El silencio midan bien tu ritmo.</p><p><b style="color:var(--text)">'+(S.cfg.calibrated?('Ajuste actual: '+S.cfg.calib+' ms'):'Sin calibrar')+'</b></p><div class="rowx"><button class="btn sm" type="button" id="calib">Calibrar ahora</button>'+(S.cfg.calibrated?'<button class="btn ghost sm" type="button" id="calib-reset">Quitar ajuste</button>':'')+'</div></div>'+
   (NET.mode==='gas'?
-    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro móvil, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin ranking: tu progreso se queda en este móvil.</p>')+
+    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin ranking: tu progreso se queda en este dispositivo.</p>')+
     (NET.status==='offline'?'<p>Sin conexión ahora mismo.</p>':'')+
-    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Salir en este móvil</button>':'<button class="btn sm" type="button" id="join">Entrar en el ranking</button>')+'</div></div>'+
+    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Salir en este dispositivo</button>':'<button class="btn sm" type="button" id="join">Entrar en el ranking</button>')+'</div></div>'+
     (NET.registered?(()=>{const idn=loadIdent()||{};return '<div class="set"><h3>Tu código y tu privacidad</h3>'+
       (idn.code?'<p>Tu código personal: <b class="key-mini">'+esc(idn.code.slice(0,4))+'-••••</b></p><div class="rowx"><button class="btn ghost sm" type="button" id="see-key">Ver mi código y mi acceso directo</button></div>'
-        :'<p>Este móvil no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
+        :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
       remBox('set-rem',!!NET.rem)+
       '<div class="rowx"><button class="btn ghost sm" type="button" id="renew-key">Cambiar mi código</button><button class="btn ghost sm danger-t" type="button" id="del-me">Borrar mi cuenta</button></div>'+
       '<p class="small">'+esc(PRIV_TXT)+'</p></div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">'+esc(PRIV_TXT)+'</p></div>')
@@ -2002,7 +2002,7 @@ function renderSettings(){
   const sk=$('#see-key');if(sk)sk.onclick=()=>showCode((loadIdent()||{}).code);
   const rk=$('#renew-key');if(rk)rk.onclick=confirmRenew;
   const dm=$('#del-me');if(dm)dm.onclick=confirmDelete;
-  const sr=$('#set-rem');if(sr)sr.onchange=()=>{const idn=loadIdent()||{id:NET.uid,token:NET.token};NET.rem=sr.checked;saveIdent(idn,NET.rem);storeLocal();toast(NET.rem?'Este móvil te recordará.':'Este móvil te olvidará al cerrar el navegador.');};
+  const sr=$('#set-rem');if(sr)sr.onchange=()=>{const idn=loadIdent()||{id:NET.uid,token:NET.token};NET.rem=sr.checked;saveIdent(idn,NET.rem);storeLocal();toast(NET.rem?'Este dispositivo te recordará.':'Este dispositivo te olvidará al cerrar el navegador.');};
   const mg=$('#mygroup');if(mg)mg.onclick=openGroupSheet;
   const iv=$('#invite');if(iv)iv.onclick=openInvite;
   const jn=$('#join');if(jn)jn.onclick=()=>openWelcome();
@@ -2975,10 +2975,10 @@ async function gasFlush(){
   }catch(e){dirty=true;NET.status='offline';}
   renderAll();
 }
-const PRIV_TXT='Para el ranking guardamos solo tu apodo, tu grupo, lo que haces en el grupo y tus puntos, en una hoja de cálculo de Google que gestiona el grupo Neshamá. La página de la app la sirve GitHub, pero tus datos no se guardan allí. Tu código se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono. En este móvil solo se guarda tu código si marcas «Recordarme en este móvil». Las visitas se cuentan sin saber quién eres. El afinador escucha solo en tu móvil: no graba ni envía ningún sonido. Puedes borrar tu cuenta cuando quieras desde Ajustes, o pedirlo por Instagram a @neshama.almaymusica.';
+const PRIV_TXT='Para el ranking guardamos solo tu apodo, tu grupo, lo que haces en el grupo y tus puntos, en una hoja de cálculo de Google que gestiona el grupo Neshamá. La página de la app la sirve GitHub, pero tus datos no se guardan allí. Tu código se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono. En tu dispositivo solo se guarda tu código si marcas «Recordarme en este dispositivo». Las visitas se cuentan sin saber quién eres. El afinador escucha solo en tu móvil: no graba ni envía ningún sonido. Puedes borrar tu cuenta cuando quieras desde Ajustes, o pedirlo por Instagram a @neshama.almaymusica.';
 const fmtKey=v=>{const c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);return c.length>4?c.slice(0,4)+'-'+c.slice(4):c;};
 const personalLink=code=>toolLink()+'?k='+encodeURIComponent(fmtKey(code));
-const remBox=(id,on)=>'<label class="rem"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><span><b>Recordarme en este móvil</b><small>Así no tendrás que escribir tu código cada vez. No lo marques en un móvil que compartas.</small></span></label>';
+const remBox=(id,on)=>'<label class="rem"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><span><b>Recordarme en este dispositivo</b><small>Así no tendrás que escribir tu código cada vez. No lo marques en un dispositivo que compartas.</small></span></label>';
 const privBlock=()=>'<details class="priv"><summary>Tu privacidad</summary><p>'+esc(PRIV_TXT)+'</p></details>';
 function loginDone(r,code,rem){
   NET.uid=r.id;NET.token=r.token;NET.registered=true;NET.rem=!!rem;saveIdent({id:r.id,token:r.token,code:fmtKey(code)},NET.rem);
@@ -2988,7 +2988,7 @@ function openWelcome(tab){
   tab=tab||'new';const tmp={nick:ME.nick||'',av:ME.av||0,insts:ME.nick?myRoles().slice():[]};const isNew=tab==='new';
   openSheet('<div class="rowx">'+brandMark(44)+'<h2>Neshamá · Música con alma</h2></div>'+
     '<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="'+isNew+'" data-w="new">Es mi primera vez</button><button type="button" role="tab" aria-selected="'+(!isNew)+'" data-w="old">Ya tengo código</button></div>'+
-    (isNew?'<p class="muted">Elige cómo te verá el grupo. No hace falta tu nombre real: puede ser un apodo. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier móvil.</p>'+
+    (isNew?'<p class="muted">Elige cómo te verá el grupo. No hace falta tu nombre real: puede ser un apodo. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier dispositivo.</p>'+
       profileFields(tmp,true)+
       (NET.inviteGroup?'<p class="chip" style="justify-self:start">Te unes al grupo <b>'+esc(NET.inviteGroup.name)+'</b></p>'
         :'<div class="field gc"><label>¿Con quién vas a jugar?</label><p class="small muted">Cada grupo tiene su propio ranking: tu coro, tu banda o tus amigos. Puedes cambiarte de grupo cuando quieras desde Ajustes.</p>'+
@@ -3064,7 +3064,7 @@ function openWelcome(tab){
 function showCode(code,o){
   o=o||{};code=fmtKey(code);const link=personalLink(code);
   openSheet('<h2>'+(o.renewed?'Tu nuevo código':'Tu código personal')+'</h2>'+
-    '<p class="muted">'+(o.migrated?'Ya no necesitas tu nombre ni tu PIN: tu PIN se ha borrado de la hoja. ':'')+(o.renewed?'El anterior y su acceso directo ya no sirven, y los demás móviles han quedado fuera. ':'')+'Con este código entras desde cualquier móvil. <b style="color:var(--text)">Apúntalo o haz una captura</b>: está cifrado y nadie más puede verlo.</p>'+
+    '<p class="muted">'+(o.migrated?'Ya no necesitas tu nombre ni tu PIN: tu PIN se ha borrado de la hoja. ':'')+(o.renewed?'El anterior y su acceso directo ya no sirven, y los demás dispositivos han quedado fuera. ':'')+'Con este código entras desde cualquier dispositivo. <b style="color:var(--text)">Apúntalo o haz una captura</b>: está cifrado y nadie más puede verlo.</p>'+
     '<div class="key-big" aria-label="Tu código">'+esc(code)+'</div>'+
     '<div class="rowx"><button class="btn ghost sm" type="button" id="sc-copy">Copiar código</button></div>'+
     '<div class="set" style="margin:4px 0 0"><h3>Tu acceso directo</h3><p>Abre este enlace y, en el menú del navegador, elige <b style="color:var(--text)">«Añadir a pantalla de inicio»</b>: entrarás siempre sin escribir nada. <b style="color:var(--text)">No lo compartas</b>, porque es tu llave. Para invitar a alguien usa el botón «Compartir».</p>'+
@@ -3076,7 +3076,7 @@ function showCode(code,o){
   },true);
 }
 function confirmRenew(){
-  openSheet('<h2>¿Cambiar mi código?</h2><p class="muted">Te daremos uno nuevo. El actual y tu acceso directo dejarán de funcionar, y se cerrará tu sesión en cualquier otro móvil donde hayas entrado (o donde alguien haya abierto tu enlace).</p><p class="small" id="rn-err" style="color:var(--bad)"></p><div class="rowx"><button class="btn ghost" type="button" id="rn-no">Cancelar</button><button class="btn" type="button" id="rn-yes">Cambiar</button></div>',
+  openSheet('<h2>¿Cambiar mi código?</h2><p class="muted">Te daremos uno nuevo. El actual y tu acceso directo dejarán de funcionar, y se cerrará tu sesión en cualquier otro dispositivo donde hayas entrado (o donde alguien haya abierto tu enlace).</p><p class="small" id="rn-err" style="color:var(--bad)"></p><div class="rowx"><button class="btn ghost" type="button" id="rn-no">Cancelar</button><button class="btn" type="button" id="rn-yes">Cambiar</button></div>',
   box=>{$('#rn-no',box).onclick=closeSheet;$('#rn-yes',box).onclick=async()=>{const b=$('#rn-yes',box);b.disabled=true;
     const r=await gas('renewCode',NET.uid,NET.token).catch(()=>null);
     if(r&&r.ok){if(r.token)NET.token=r.token;saveIdent({id:NET.uid,token:NET.token,code:r.code},NET.rem);closeSheet();showCode(r.code,{renewed:true});}
@@ -3138,7 +3138,7 @@ function openGroupSheet(){
   },true);
 }
 function confirmLogout(){
-  openSheet('<h2>¿Salir en este móvil?</h2><p class="muted">Tu progreso sigue guardado en el ranking. Para volver a entrar necesitarás tu código personal'+(loadIdent()&&loadIdent().code?' (<b style="color:var(--text)">'+esc(loadIdent().code)+'</b>, apúntalo)':'')+'.</p><div class="rowx"><button class="btn ghost" type="button" id="lo-no">Cancelar</button><button class="btn" type="button" id="lo-yes">Salir</button></div>',
+  openSheet('<h2>¿Salir en este dispositivo?</h2><p class="muted">Tu progreso sigue guardado en el ranking. Para volver a entrar necesitarás tu código personal'+(loadIdent()&&loadIdent().code?' (<b style="color:var(--text)">'+esc(loadIdent().code)+'</b>, apúntalo)':'')+'.</p><div class="rowx"><button class="btn ghost" type="button" id="lo-no">Cancelar</button><button class="btn" type="button" id="lo-yes">Salir</button></div>',
   box=>{$('#lo-no',box).onclick=closeSheet;$('#lo-yes',box).onclick=()=>{forgetDevice();ME=blankMe();closeSheet();renderAll();openWelcome('old');};});
 }
 const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
