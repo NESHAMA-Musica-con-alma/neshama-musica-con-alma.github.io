@@ -390,15 +390,17 @@ const Engine = (() => {
     });
     outRef.s = abc;
   }
+  /* Solista: sol si canta agudo, sol octavada si es voz de hombre, fa si es muy grave */
+  function soloClef(ev) { const m = median((ev || []).map(e => e.midi)); return !(m < 59) ? 'treble' : m >= 48 ? 'treble-8' : 'bass'; }
   function toABCMulti(sc, lay, lyr) {
     const q = sc.mt.beat === 6 ? '3/8' : '1/4';
     const vs = sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1), abbr: (k + 1) + '.' } })).filter(x => x.v.events.length || x.k === lay.keep);
-    const order = { S: 0, A: 1, T: 2, B: 3 };
+    const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
     vs.sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k);
     const nMeas = Math.max(...sc.voices.map(v => v.measures.length));
     vs.forEach(x => { if (!x.v.measures.length) x.v = Object.assign({}, x.v, { measures: Array.from({ length: Math.max(1, nMeas) }, () => ({ items: [{ rest: true, full: true, dur: sc.mt.len }], len: sc.mt.len })) }); });
     let groups;
-    if (lay.fmt === 'coro') groups = [vs.filter(x => x.p.part === 'S' || x.p.part === 'A'), vs.filter(x => x.p.part === 'T' || x.p.part === 'B')].filter(g => g.length);
+    if (lay.fmt === 'coro') groups = vs.filter(x => x.p.part === 'L').map(x => [x]).concat([vs.filter(x => x.p.part === 'S' || x.p.part === 'A'), vs.filter(x => x.p.part === 'T' || x.p.part === 'B')]).filter(g => g.length);
     else groups = vs.map(x => [x]);
     let abc = `X:1\nT:${(sc.title || ' ').replace(/[\n\r%]/g, ' ')}\nM:${sc.meter}\nL:1/16\nQ:${q}=${Math.round(sc.bpm)}\n`;
     const sco = groups.map(g => g.length > 1 ? '(' + g.map(x => x.k + 1).join(' ') + ')' : String(g[0].k + 1)).join(' ');
@@ -406,7 +408,7 @@ const Engine = (() => {
     const qn = t => String(t).replace(/"/g, "'");
     groups.forEach((g, gi) => g.forEach((x, i) => {
       const lower = lay.fmt === 'coro' && (x.p.part === 'T' || x.p.part === 'B');
-      x.clef = lay.fmt === 'coro' ? (lower ? 'bass' : 'treble') : x.p.part === 'T' ? 'treble-8' : x.p.part === 'B' ? 'bass' : 'treble';
+      x.clef = x.p.part === 'L' ? soloClef(x.v.events) : lay.fmt === 'coro' ? (lower ? 'bass' : 'treble') : x.p.part === 'T' ? 'treble-8' : x.p.part === 'B' ? 'bass' : 'treble';
       let line = `V:${x.k + 1} clef=${x.clef}`;
       if (i === 0) {
         const nmF = g.length > 1 ? g.map(y => y.p.abbr).join(' ') : x.p.name, nmS = g.map(y => y.p.abbr).join(' ');
@@ -464,7 +466,7 @@ const Engine = (() => {
     const TYPE = { 16: ['whole', 0], 12: ['half', 1], 8: ['half', 0], 6: ['quarter', 1], 4: ['quarter', 0], 3: ['eighth', 1], 2: ['eighth', 0], 1: ['16th', 0] };
     const ACC = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
     let x = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n<work><work-title>${esc(sc.title || 'Melodía')}</work-title></work>\n<identification><encoding><software>De melodía a partitura</software></encoding></identification>\n`;
-    const order = { S: 0, A: 1, T: 2, B: 3 };
+    const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
     const parts = multi ? sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1), abbr: (k + 1) + '.' } })).filter(x => x.v.events.length).sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k)
       : [{ v: { measures: sc.measures, clef: sc.clef }, k: 0, p: { name: 'Melodía' } }];
     x += '<part-list>' + parts.map((pt, i) => `<score-part id="P${i + 1}"><part-name>${esc(pt.p.name)}</part-name>${multi ? `<part-abbreviation>${esc(pt.p.abbr)}</part-abbreviation>` : ''}</score-part>`).join('') + '</part-list>\n';
@@ -472,7 +474,7 @@ const Engine = (() => {
     const lm = lyr && lyr[pt.k] && lyr[pt.k].size ? lyr[pt.k] : null;
     const lyricXML = it => { if (!lm || it.tieStop) return ''; const t = lm.get(it.id); if (!t || t.k !== 'syl') return ''; const x = String(t.t || '').trim(); return x ? `<lyric number="1"><syllabic>${t.sy || 'single'}</syllabic><text>${esc(x)}</text>${t.ext ? '<extend/>' : ''}</lyric>` : ''; };
     const clefXML = !multi ? (sc.clef === 'bass' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>')
-      : pt.p.part === 'B' ? '<sign>F</sign><line>4</line>' : pt.p.part === 'T' ? '<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>' : '<sign>G</sign><line>2</line>';
+      : { bass: '<sign>F</sign><line>4</line>', 'treble-8': '<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>', treble: '<sign>G</sign><line>2</line>' }[pt.p.part === 'L' ? soloClef(pt.v.events) : pt.p.part === 'B' ? 'bass' : pt.p.part === 'T' ? 'treble-8' : 'treble'];
     x += `<part id="P${pi + 1}">\n`;
     const ms = pt.v.measures.length ? pt.v.measures : [{ items: [{ rest: true, full: true, dur: sc.mt.len }], len: sc.mt.len }];
     ms.forEach((m, k) => {
@@ -527,7 +529,7 @@ const Engine = (() => {
     const head = [0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255,
       0, 0xff, 0x58, 4, sc.mt.num, Math.log2(sc.mt.den), sc.mt.beat === 6 ? 36 : 24, 8,
       0, 0xff, 0x59, 2, (sc.key.fifths + 256) & 255, sc.key.minor ? 1 : 0, 0, 0xff, 0x2f, 0];
-    const order = { S: 0, A: 1, T: 2, B: 3 };
+    const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
     const vs = sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1) } })).filter(x => x.v.events.length).sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k);
     const tracks = vs.map((x, ch) => {
       const name = Array.from(new TextEncoder().encode(x.p.name));
@@ -604,10 +606,10 @@ const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
 const st = { bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pwho: 'all', demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
-const PARTS = { S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
-const PORDER = ['S', 'A', 'T', 'B'], MAXV = 4;
+const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
+const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
 /* Tesitura habitual de cada cuerda en un coro (para colorear el teclado al escribir) */
-const TESS = { S: [60, 79], A: [55, 74], T: [48, 67], B: [41, 62] };
+const TESS = { S: [60, 79], A: [55, 74], T: [48, 67], B: [41, 62], L: [55, 79] };
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
 const noteOct = m => nm(m) + (Math.floor(m / 12) - 1);
 const newVoice = part => ({ part: part || 'S', notes: [], track: null, duration: 0, shift: 0, audioURL: null, src: '', lyr: '' });
@@ -730,7 +732,7 @@ function markup() {
       '<div class="rowx"><button class="btn ghost sm" type="button" id="pt-lcopy" hidden></button></div>' +
     '</div>' +
     '<div class="pt-wbar" id="pt-wbar" hidden>' +
-      '<div class="pt-wtop"><b>' + PEN + 'Escribir a mano</b><span class="pt-wpos" id="pt-wpos"></span><button class="btn sm" type="button" id="pt-wdone">Listo</button></div>' +
+      '<div class="pt-wtop"><b>' + PEN + 'Escribir a mano</b><span class="pt-wpos" id="pt-wpos"></span><button class="btn ghost sm" type="button" id="pt-wend" hidden>Ir al final</button><button class="btn sm" type="button" id="pt-wdone">Listo</button></div>' +
       '<div class="pt-wrow" role="group" aria-label="Figura">' + FIGS.map(([d, t]) => '<button type="button" class="pt-wb" data-fig="' + d + '" title="' + t + '" aria-label="' + t + '">' + figSVG(d) + '<span>' + t + '</span></button>').join('') +
         '<button type="button" class="pt-wb" id="pt-wdot" title="Puntillo: la nota dura la mitad más" aria-label="Puntillo">•<span>Puntillo</span></button></div>' +
       '<div class="pt-wrow"><button type="button" class="pt-wb" data-acc="1" title="Sostenido para la próxima nota" aria-label="Sostenido">♯</button><button type="button" class="pt-wb" data-acc="-1" title="Bemol para la próxima nota" aria-label="Bemol">♭</button><button type="button" class="pt-wb" data-acc="0" title="Becuadro para la próxima nota" aria-label="Becuadro">♮</button>' +
@@ -740,7 +742,7 @@ function markup() {
         '<select id="pt-wclef" aria-label="Clave"><option value="treble">Clave de sol</option><option value="bass">Clave de fa</option></select></div>' +
       '<div class="pt-wkeys" id="pt-wkeys" aria-label="Teclado: toca una tecla para añadir esa nota"></div>' +
       '<p class="pt-wtess" id="pt-wtess"></p>' +
-      '<p class="pt-whelp">Elige la figura y toca el pentagrama a la altura de la nota, o toca una tecla. Cada nota se añade al final y suena al ponerla.</p>' +
+      '<p class="pt-whelp">Elige la figura y toca el pentagrama a la altura de la nota, o toca una tecla. Cada nota se añade al final y suena al ponerla. Para meter notas o silencios en medio (o un silencio al principio), pulsa «Listo», toca la nota que irá después y pulsa «Escribir antes de esta nota».</p>' +
     '</div>' +
     '<p class="pt-sample" id="pt-sample">Ejemplo: melodía sintetizada y escrita por la app. Graba o sube la tuya para cambiarla.</p>' +
     '<div class="pt-score" id="pt-score"><p class="pt-empty">Preparando la partitura…</p></div>' +
@@ -918,6 +920,7 @@ function markSel() {
     qq('[data-efig]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.efig === base)));
     const db = q('#pt-edot'); db.setAttribute('aria-pressed', String(dotted)); db.disabled = !dotted && !(dur >= 2 && Number.isInteger(dur * 1.5) && [2, 4, 8, 16].includes(dur));
   }
+  const wg = q('#pt-wgo'); if (wg) wg.lastChild.textContent = n ? 'Escribir antes de esta nota' : 'Escribir notas';
   q('#pt-elab').textContent = n ? 'Nota seleccionada' + (isMulti() ? ' (' + vLabel(st.cur).toLowerCase() + ')' : '') + ': ' + nm(n.midi + st.transpose) + (ev ? ', ' + figName(dur) : '') + '. Cambia su figura, arrástrala arriba o abajo o usa los botones; las notas de después se mueven solas.' : 'Toca una nota para seleccionarla: podrás cambiar su figura y su altura, o arrastrarla arriba o abajo.';
 }
 const evOf = (k, id) => { const v = st.sc && st.sc.voices && st.sc.voices[k]; return v ? v.events.find(e => e.id === id) : null; };
@@ -952,7 +955,7 @@ function rippleDelete(n) {
   }
   n.deleted = true; st.sel = null;
 }
-function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } }
+function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { wst.ins = null; st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } }
 function onNoteClick(el) { if (wst.on) return; const c = el && el.startChar, z = el && el.endChar > c ? el.endChar : c + 1, m = c == null ? null : st.map.find(e => c < e.end && z > e.start); if (m) setCur(voiceOf(m.id)); st.sel = m ? m.id : null; markSel(); drawRoll(); }
 const unitSec = () => 60 / st.bpm / E.METERS[st.meter].beat * st.grid;
 const ED = {
@@ -1257,7 +1260,7 @@ function paintVoices() {
   /* Formato: cada voz en su pentagrama o como en las partituras de coro (sopranos y contraltos juntas; tenores y bajos juntos).
      Si con las voces que hay los dos formatos salen iguales, no se muestra */
   const full = st.voices.filter(v => v.notes.some(n => !n.deleted)), up = full.some(v => v.part === 'S' || v.part === 'A'), lo = full.some(v => v.part === 'T' || v.part === 'B');
-  const nSep = full.length, nCoro = (up ? 1 : 0) + (lo ? 1 : 0), pent = n => n === 1 ? '1 pentagrama' : n + ' pentagramas';
+  const nSep = full.length, nCoro = full.filter(v => v.part === 'L').length + (up ? 1 : 0) + (lo ? 1 : 0), pent = n => n === 1 ? '1 pentagrama' : n + ' pentagramas';
   if (many && nSep !== nCoro) h += '<div class="pt-fmt" role="group" aria-label="Formato de la partitura"><button type="button" data-f="4" aria-pressed="' + (st.fmt === '4') + '" title="Cada voz en su pentagrama">' + pent(nSep) + '</button><button type="button" data-f="coro" aria-pressed="' + (st.fmt === 'coro') + '" title="Como en las partituras de coro: sopranos y contraltos en un pentagrama, tenores y bajos en otro">Coro · ' + pent(nCoro) + '</button></div>';
   box.innerHTML = h;
   qq('[data-vk]', box).forEach(b => b.onclick = () => { const k = +b.dataset.vk; if (k === st.cur) openVoiceMenu(k); else { setCur(k); st.sel = null; markSel(); drawRoll(); } });
@@ -1350,13 +1353,17 @@ function startWriting(k) {
   if (!isMulti() && st.clef === 'auto') st.clef = st.sc && st.sc.clef ? st.sc.clef : 'treble';
   if (st.key === 'auto') st.key = st.sc && st.sc.key ? st.sc.key.fifths : 0;
   render(); lockGrid();
-  wst.on = true; wst.dot = false; wst.acc = null; st.sel = null;
+  /* Con una nota seleccionada se escribe antes de ella (las siguientes se corren); si no, al final */
+  const selEv = st.sel != null ? evOf(st.cur, st.sel) : null;
+  wst.ins = selEv ? { k: st.cur, pos: selEv.s, id: st.sel } : null;
+  wst.on = true; wst.dot = false; wst.acc = null; st.sel = selEv ? selEv.id : null;
   q('#pt-wbar').hidden = false; q('#pt-wgo').hidden = true; q('#pt-paper').classList.add('writing');
   sync(); render(); paintWbar();
   q('#pt-wbar').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function stopWriting() {
   if (!wst.on) return;
+  wst.ins = null; st.sel = null;
   wst.on = false; q('#pt-wbar').hidden = true; q('#pt-wgo').hidden = false; q('#pt-paper').classList.remove('writing');
   const v = st.voices[st.cur];
   if (st.voices.length > 1 && v && !v.notes.some(n => !n.deleted)) { removeVoice(st.cur, true); return; }
@@ -1373,14 +1380,17 @@ function paintWbar() {
   q('#pt-wkey').innerHTML = q('#pt-key').innerHTML.replace(/<option value="auto">[^<]*<\/option>/, ''); q('#pt-wkey').value = String(st.key);
   q('#pt-wmeter').value = st.meter;
   /* Dónde irá la próxima nota */
-  const mt = E.METERS[st.meter], pos = wPos(st.cur), first = st.pickup > 0 ? st.pickup : mt.len;
+  if (wst.ins && wst.ins.k !== st.cur) wst.ins = null;
+  const mt = E.METERS[st.meter], pos = wst.ins ? wst.ins.pos : wPos(st.cur), first = st.pickup > 0 ? st.pickup : mt.len;
   let txt;
   if (st.pickup > 0 && pos < first) txt = 'anacrusa';
   else {
     const rel = pos - (st.pickup > 0 ? first : 0), bar = Math.floor(rel / mt.len) + 1, inBar = rel % mt.len, beat = inBar / mt.beat + 1;
     txt = 'compás ' + bar + ', ' + (Number.isInteger(beat) ? 'tiempo ' + beat : 'después del tiempo ' + Math.floor(beat));
   }
-  q('#pt-wpos').textContent = (st.voices.length > 1 ? vLabel(st.cur) + ' · ' : '') + 'próxima nota: ' + txt;
+  const nx = wst.ins ? st.notes.find(n => n.id === wst.ins.id && !n.deleted) : null;
+  q('#pt-wpos').textContent = (st.voices.length > 1 ? vLabel(st.cur) + ' · ' : '') + (nx ? 'insertando antes de ' + nm(nx.midi + st.transpose) + ' (en naranja): ' : 'próxima nota: ') + txt;
+  q('#pt-wend').hidden = !wst.ins;
   paintWkeys();
 }
 /* Teclado horizontal para escribir: el registro depende de la voz o de la clave */
@@ -1388,7 +1398,7 @@ function paintWkeys() {
   const box = q('#pt-wkeys'); if (!box) return;
   const v = st.voices[st.cur], multi = st.voices.length > 1, part = PARTS[v.part] ? v.part : 'S', [tl, th] = TESS[part], col = PARTS[part].color;
   const lo = tl - 7, hi = th + 5;
-  const tx = q('#pt-wtess'); if (tx) { tx.innerHTML = '<i style="background:' + hexA(col, 0.35) + ';border-color:' + col + '"></i>Tesitura habitual de ' + PARTS[part].name.toLowerCase() + ': de ' + noteOct(tl) + ' a ' + noteOct(th) + '. Las teclas de color están dentro.'; }
+  const tx = q('#pt-wtess'); if (tx) { tx.innerHTML = '<i style="background:' + hexA(col, 0.35) + ';border-color:' + col + '"></i>' + (part === 'L' ? 'Solista: de ' + noteOct(tl) + ' a ' + noteOct(th) + ' como orientación; cada solista tiene su tesitura.' : 'Tesitura habitual de ' + PARTS[part].name.toLowerCase() + ': de ' + noteOct(tl) + ' a ' + noteOct(th) + '. Las teclas de color están dentro.'); }
   const key = part + lo + '-' + hi; if (box.dataset.r === key) return; box.dataset.r = key;
   const BL = [1, 3, 6, 8, 10];
   let h = '<div class="pt-kb">', wi = 0;
@@ -1410,10 +1420,17 @@ function paintWkeys() {
 function wAdd(midi) {
   const k = st.cur, v = st.voices[k]; if (!v) return;
   lockGrid();
-  const d = wst.fig * (wst.dot && wst.fig > 1 ? 1.5 : 1), pos = wPos(k), s16 = s16Now(), o = gridOrigin();
+  const ins = wst.ins && wst.ins.k === k ? wst.ins : null;
+  const d = wst.fig * (wst.dot && wst.fig > 1 ? 1.5 : 1), pos = ins ? ins.pos : wPos(k), s16 = s16Now(), o = gridOrigin();
   pushUndo();
+  if (ins) {
+    const after = new Set((st.sc && st.sc.voices[k] ? st.sc.voices[k].events : []).filter(x => x.s >= pos).map(x => x.id));
+    v.notes.forEach(x => { if (after.has(x.id)) { x.start += d * s16; x.end += d * s16; } });
+    if (v.wpos && v.wpos >= pos) v.wpos += d;
+    ins.pos += d;
+  }
   if (midi != null) { v.notes.push({ id: st.nextId++, start: o + pos * s16 + 0.002, end: o + (pos + d) * s16 - 0.002, midi, exact: true, hand: true }); beep(midi, Math.min(0.9, Math.max(0.25, d * s16))); }
-  v.wpos = pos + d;
+  if (!ins) v.wpos = pos + d;
   if (st.grid === 2 && (pos % 2 || d % 2)) { st.grid = 1; savePrefs(); }
   wst.dot = false; wst.acc = null;
   if (st.demo) { st.demo = false; q('#pt-sample').hidden = true; }
@@ -1422,6 +1439,18 @@ function wAdd(midi) {
 function wBack() {
   const k = st.cur, v = st.voices[k]; if (!v) return;
   const ev = st.sc && st.sc.voices[k] ? st.sc.voices[k].events : [], last = ev.length ? Math.max(...ev.map(e => e.e)) : 0;
+  if (wst.ins && wst.ins.k === k) {
+    const ip = wst.ins.pos; if (ip <= 0) return;
+    const prev = ev.filter(e => e.e <= ip).sort((a, b) => b.e - a.e)[0], s16 = s16Now();
+    const cut = prev && prev.e === ip ? ip - prev.s : ip - (prev ? prev.e : 0);
+    if (cut <= 0) return;
+    pushUndo();
+    if (prev && prev.e === ip) { const n = v.notes.find(x => x.id === prev.id); if (n) n.deleted = true; }
+    const after = new Set(ev.filter(x => x.s >= ip).map(x => x.id));
+    v.notes.forEach(x => { if (after.has(x.id)) { x.start -= cut * s16; x.end -= cut * s16; } });
+    if (v.wpos && v.wpos >= ip) v.wpos = Math.max(0, v.wpos - cut);
+    wst.ins.pos = ip - cut; render(); paintWbar(); return;
+  }
   if ((v.wpos || 0) > last) { pushUndo(); v.wpos = last; render(); paintWbar(); return; }
   if (!ev.length) return;
   const lastEv = ev.reduce((a, b) => (b.s > a.s ? b : a));
@@ -1912,6 +1941,7 @@ function bind() {
   q('#pt-esyl').oninput = e => setSyl(e.target.value);
   q('#pt-esyl').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
   q('#pt-wgo').onclick = () => startWriting();
+  q('#pt-wend').onclick = () => { wst.ins = null; st.sel = null; markSel(); paintWbar(); };
   q('#pt-wdone').onclick = stopWriting;
   qq('[data-fig]').forEach(b => b.onclick = () => { wst.fig = +b.dataset.fig; if (wst.fig === 1) wst.dot = false; paintWbar(); });
   q('#pt-wdot').onclick = () => { wst.dot = !wst.dot; paintWbar(); };
