@@ -762,6 +762,7 @@ function markup() {
     '<p>Si el ritmo sale raro, pulsa «Marcar el pulso» y toca al ritmo mientras suena tu grabación.</p>' +
     '<label class="pt-l">Compás</label><div class="seg" id="pt-meter">' + ['2/4', '3/4', '4/4', '6/8'].map(m => '<button type="button" data-m="' + m + '">' + m + '</button>').join('') + '</div>' +
     '<label class="pt-l" for="pt-pick">Anacrusa (notas antes del primer compás)</label><select id="pt-pick"></select>' +
+    '<p>En una partitura escrita a mano o con varias voces, la anacrusa se añade delante, vacía, y todo lo demás se corre a la derecha.</p>' +
     '<label class="pt-l">Figura más corta</label><div class="seg" id="pt-grid"><button type="button" data-g="2">Corchea</button><button type="button" data-g="1">Semicorchea</button></div>' +
   '</div>' +
   '<div class="set"><h3>Escritura</h3>' +
@@ -955,7 +956,7 @@ function rippleDelete(n) {
   }
   n.deleted = true; st.sel = null;
 }
-function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { wst.ins = null; st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } }
+function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { if (wst.ins) { wst.ins = insFor(k, wst.ins.start); st.sel = wst.ins.id; } else st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } }
 function onNoteClick(el) { if (wst.on) return; const c = el && el.startChar, z = el && el.endChar > c ? el.endChar : c + 1, m = c == null ? null : st.map.find(e => c < e.end && z > e.start); if (m) setCur(voiceOf(m.id)); st.sel = m ? m.id : null; markSel(); drawRoll(); }
 const unitSec = () => 60 / st.bpm / E.METERS[st.meter].beat * st.grid;
 const ED = {
@@ -1345,6 +1346,12 @@ function wPos(k) {
   const last = ev.length ? Math.max(...ev.map(e => e.e)) : 0;
   return Math.max(last, v.wpos || 0);
 }
+/* Escribir «antes de una nota»: primero se rellena el hueco (silencios) que haya delante; si no cabe, lo de después se corre */
+function insFor(k, t) {
+  const ev = st.sc && st.sc.voices[k] ? st.sc.voices[k].events : [];
+  const nxt = ev.filter(e => e.s >= t).sort((a, b) => a.s - b.s)[0], over = ev.find(e => e.s < t && e.e > t);
+  return { k, start: t, pos: over ? over.e : t, limit: nxt ? nxt.s : Infinity, id: nxt ? nxt.id : null, hist: [] };
+}
 function startWriting(k) {
   if (rec.on) return;
   if (lyrOn) { lyrOn = false; q('#pt-lbar').hidden = true; q('#pt-lgo').hidden = false; }
@@ -1355,7 +1362,8 @@ function startWriting(k) {
   render(); lockGrid();
   /* Con una nota seleccionada se escribe antes de ella (las siguientes se corren); si no, al final */
   const selEv = st.sel != null ? evOf(st.cur, st.sel) : null;
-  wst.ins = selEv ? { k: st.cur, pos: selEv.s, id: st.sel } : null;
+  if (selEv) { const prev = st.sc.voices[st.cur].events.filter(e => e.e <= selEv.s).sort((a, b) => b.e - a.e)[0]; wst.ins = insFor(st.cur, prev ? prev.e : 0); wst.ins.id = selEv.id; }
+  else wst.ins = null;
   wst.on = true; wst.dot = false; wst.acc = null; st.sel = selEv ? selEv.id : null;
   q('#pt-wbar').hidden = false; q('#pt-wgo').hidden = true; q('#pt-paper').classList.add('writing');
   sync(); render(); paintWbar();
@@ -1380,7 +1388,7 @@ function paintWbar() {
   q('#pt-wkey').innerHTML = q('#pt-key').innerHTML.replace(/<option value="auto">[^<]*<\/option>/, ''); q('#pt-wkey').value = String(st.key);
   q('#pt-wmeter').value = st.meter;
   /* Dónde irá la próxima nota */
-  if (wst.ins && wst.ins.k !== st.cur) wst.ins = null;
+  if (wst.ins && wst.ins.k !== st.cur) wst.ins = insFor(st.cur, wst.ins.start);
   const mt = E.METERS[st.meter], pos = wst.ins ? wst.ins.pos : wPos(st.cur), first = st.pickup > 0 ? st.pickup : mt.len;
   let txt;
   if (st.pickup > 0 && pos < first) txt = 'anacrusa';
@@ -1389,7 +1397,7 @@ function paintWbar() {
     txt = 'compás ' + bar + ', ' + (Number.isInteger(beat) ? 'tiempo ' + beat : 'después del tiempo ' + Math.floor(beat));
   }
   const nx = wst.ins ? st.notes.find(n => n.id === wst.ins.id && !n.deleted) : null;
-  q('#pt-wpos').textContent = (st.voices.length > 1 ? vLabel(st.cur) + ' · ' : '') + (nx ? 'insertando antes de ' + nm(nx.midi + st.transpose) + ' (en naranja): ' : 'próxima nota: ') + txt;
+  q('#pt-wpos').textContent = (st.voices.length > 1 ? vLabel(st.cur) + ' · ' : '') + (wst.ins ? (nx ? 'escribiendo antes de ' + nm(nx.midi + st.transpose) + ' (en naranja): ' : 'escribiendo en: ') : 'próxima nota: ') + txt;
   q('#pt-wend').hidden = !wst.ins;
   paintWkeys();
 }
@@ -1424,9 +1432,14 @@ function wAdd(midi) {
   const d = wst.fig * (wst.dot && wst.fig > 1 ? 1.5 : 1), pos = ins ? ins.pos : wPos(k), s16 = s16Now(), o = gridOrigin();
   pushUndo();
   if (ins) {
-    const after = new Set((st.sc && st.sc.voices[k] ? st.sc.voices[k].events : []).filter(x => x.s >= pos).map(x => x.id));
-    v.notes.forEach(x => { if (after.has(x.id)) { x.start += d * s16; x.end += d * s16; } });
-    if (v.wpos && v.wpos >= pos) v.wpos += d;
+    ins.hist.push({ pos: ins.pos, limit: ins.limit });
+    const over = Math.max(0, pos + d - ins.limit);
+    if (over > 0) {
+      const after = new Set((st.sc && st.sc.voices[k] ? st.sc.voices[k].events : []).filter(x => x.s >= ins.limit).map(x => x.id));
+      v.notes.forEach(x => { if (after.has(x.id)) { x.start += over * s16; x.end += over * s16; } });
+      if (v.wpos && v.wpos >= ins.limit) v.wpos += over;
+      ins.limit += over;
+    }
     ins.pos += d;
   }
   if (midi != null) { v.notes.push({ id: st.nextId++, start: o + pos * s16 + 0.002, end: o + (pos + d) * s16 - 0.002, midi, exact: true, hand: true }); beep(midi, Math.min(0.9, Math.max(0.25, d * s16))); }
@@ -1440,16 +1453,10 @@ function wBack() {
   const k = st.cur, v = st.voices[k]; if (!v) return;
   const ev = st.sc && st.sc.voices[k] ? st.sc.voices[k].events : [], last = ev.length ? Math.max(...ev.map(e => e.e)) : 0;
   if (wst.ins && wst.ins.k === k) {
-    const ip = wst.ins.pos; if (ip <= 0) return;
-    const prev = ev.filter(e => e.e <= ip).sort((a, b) => b.e - a.e)[0], s16 = s16Now();
-    const cut = prev && prev.e === ip ? ip - prev.s : ip - (prev ? prev.e : 0);
-    if (cut <= 0) return;
-    pushUndo();
-    if (prev && prev.e === ip) { const n = v.notes.find(x => x.id === prev.id); if (n) n.deleted = true; }
-    const after = new Set(ev.filter(x => x.s >= ip).map(x => x.id));
-    v.notes.forEach(x => { if (after.has(x.id)) { x.start -= cut * s16; x.end -= cut * s16; } });
-    if (v.wpos && v.wpos >= ip) v.wpos = Math.max(0, v.wpos - cut);
-    wst.ins.pos = ip - cut; render(); paintWbar(); return;
+    const h = wst.ins.hist.pop();
+    if (!h) { say('Aquí no has escrito nada todavía. Para quitar notas que ya estaban, pulsa «Listo», tócalas y «Borrar».'); return; }
+    if (st.undo.length) popUndo();
+    wst.ins.pos = h.pos; wst.ins.limit = h.limit; render(); paintWbar(); return;
   }
   if ((v.wpos || 0) > last) { pushUndo(); v.wpos = last; render(); paintWbar(); return; }
   if (!ev.length) return;
@@ -1976,7 +1983,13 @@ function bind() {
   qq('#pt-meter button').forEach(b => b.onclick = () => setMeter(b.dataset.m));
   qq('#pt-grid button').forEach(b => b.onclick = () => { st.grid = +b.dataset.g; savePrefs(); sync(); render(); });
   qq('#pt-clef button').forEach(b => b.onclick = () => { st.clef = b.dataset.c; sync(); render(); });
-  q('#pt-pick').onchange = e => { const np = +e.target.value; if (hasHand() && st.anchor.downbeat != null) st.anchor.downbeat += (np - st.pickup) * s16Now(); st.pickup = np; render(); paintWbar(); };
+  q('#pt-pick').onchange = e => {
+    const np = +e.target.value;
+    /* Con notas escritas a mano o varias voces, los compases se quedan como están y la anacrusa se añade delante, vacía */
+    if (hasHand() || isMulti()) { lockGrid(); pushUndo(); }
+    st.pickup = np; render(); paintWbar();
+    if ((hasHand() || isMulti()) && np) say('Anacrusa añadida delante. Para escribir en ella: toca la primera nota de cada voz y «Escribir antes de esta nota».');
+  };
   q('#pt-key').onchange = e => { st.key = e.target.value === 'auto' ? 'auto' : +e.target.value; render(); };
   q('#pt-trans').onchange = e => { st.transpose = +e.target.value; savePrefs(); render(); };
   q('#pt-zip').onclick = saveZip; q('#pt-pdf').onclick = savePdf;
