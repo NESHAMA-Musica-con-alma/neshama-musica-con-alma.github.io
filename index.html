@@ -377,6 +377,37 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text
 .opt-big.ok{outline:3px solid var(--ok);outline-offset:3px;filter:brightness(1.15)}
 .opt-big.bad{filter:grayscale(.7) brightness(.55);animation:shake .38s}
 .keyline{text-align:center;color:var(--muted);font-size:14px}
+/* Intervalos */
+.opts-big.iv-opts{grid-template-columns:repeat(2,1fr)}
+.opts-big.iv-opts.n6{grid-template-columns:repeat(3,1fr);gap:8px}
+.opts-big.iv-opts.n12{grid-template-columns:repeat(4,1fr);gap:7px}
+@media (min-width:700px){.opts-big.iv-opts.n12{grid-template-columns:repeat(6,1fr)}}
+.iv-opts.n6 .opt-big,.iv-opts.n12 .opt-big{min-height:60px;padding:7px 3px;gap:2px}
+.iv-opts.n12 .opt-big b{font-size:16px}
+.iv-opts .opt-big small{text-align:center;line-height:1.15;font-size:11.5px}
+.iv-q{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.iv-n{--c:var(--n0);border:0;border-radius:14px;padding:8px 14px;font:800 24px var(--display);color:#0b0f20;background:color-mix(in oklab,var(--c) 70%,white 30%);cursor:pointer}
+.iv-plus{font:800 22px var(--display);color:var(--muted)}
+.iv-w{display:grid;text-align:left}.iv-w b{font:800 22px/1.1 var(--display)}.iv-w small{font-size:13px;color:var(--muted)}
+.iv-acc{display:flex;justify-content:center;gap:8px}
+.iv-acc button{min-width:64px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--ink-2);color:var(--text);font:700 24px/1 var(--display);cursor:pointer}
+.iv-acc button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.iv-sing{display:grid;gap:6px;justify-items:center}
+.iv-meter{position:relative;width:min(100%,320px);height:16px;border-radius:8px;background:var(--track)}
+.iv-zone{position:absolute;left:41%;width:18%;top:0;bottom:0;border-radius:8px;background:color-mix(in srgb,var(--ok) 35%,transparent)}
+#ivn{position:absolute;top:-4px;left:50%;width:5px;height:24px;margin-left:-2.5px;border-radius:3px;background:var(--muted);transition:left .08s;display:block}
+#ivn.ok{background:var(--ok)}#ivn.casi{background:var(--gold)}#ivn.mal{background:var(--bad)}
+.iv-sung{margin:0;font-weight:700;min-height:1.3em;text-align:center}
+.th-tabs{flex-wrap:wrap}.th-tabs button{flex:1 1 auto}
+.iv-list{display:grid;gap:6px}
+.iv-row{--c:var(--n0);display:grid;grid-template-columns:8px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
+.iv-row i{align-self:stretch;border-radius:4px;background:var(--c)}
+.iv-row span{display:grid;gap:1px;min-width:0}
+.iv-row b{font-size:15px}.iv-row small{font-size:12.5px;color:var(--muted)}
+.iv-st{text-align:right;font:800 18px var(--display);font-variant-numeric:tabular-nums;color:var(--gold-text)}
+.iv-st small{display:block;font:600 11px var(--body)}
+.iv-row.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.iv-inv{display:flex;flex-wrap:wrap;gap:8px}.iv-inv span{padding:6px 12px;border-radius:99px;background:var(--ink-2);border:1px solid var(--line);font-size:14px}
 
 .fb{display:grid;gap:8px}
 .fb p{text-align:center;font-size:15px}
@@ -863,7 +894,7 @@ function greet(){const h=new Date().getHours();return h<6?'Buenas noches':h<14?'
 /* ============ Contenido del juego ============ */
 const INSTR=['Voz','Guitarra','Bajo','Cajón','Congas','Palo de lluvia','Otro'];
 const ROLE_POSS={Voz:'tu voz',Guitarra:'tu guitarra',Bajo:'tu bajo','Cajón':'tu cajón',Congas:'tus congas','Palo de lluvia':'tu palo de lluvia',Otro:'ti'};
-const ROLE_MODES={Voz:['afina','voces','notas'],Guitarra:['acordes','tonica','eco'],Bajo:['lectura','voces','acordes'],'Cajón':['silencio','canon','eco'],Congas:['eco','canon','silencio'],'Palo de lluvia':['silencio','canon','lectura'],Otro:['signos']};
+const ROLE_MODES={Voz:['afina','voces','notas','intervalos'],Guitarra:['acordes','tonica','eco'],Bajo:['lectura','voces','acordes'],'Cajón':['silencio','canon','eco'],Congas:['eco','canon','silencio'],'Palo de lluvia':['silencio','canon','lectura'],Otro:['signos']};
 const ROLE_OPEN={Bajo:[['lectura',7],['voces',2]],'Cajón':[['lectura',3],['lectura',6]],Congas:[['lectura',3],['lectura',6]],'Palo de lluvia':[['lectura',3]],Guitarra:[['acordes',3]]};
 const ROLE_CHEER={Voz:['{n}, así se afina una voz.','Ese oído de cantante promete, {n}.'],Guitarra:['{n}, ese oído de guitarrista se nota.'],Bajo:['{n}, un bajo con este oído sostiene a todo el grupo.'],'Cajón':['{n}, con ese pulso el grupo va tranquilo.'],Congas:['{n}, esas manos llevan el ritmo dentro.'],'Palo de lluvia':['{n}, hasta la lluvia cae a tiempo contigo.']};
 const SECTIONS=[['Voces',['Voz'],0],['Cuerdas',['Guitarra','Bajo'],5],['Percusión',['Cajón','Congas','Palo de lluvia'],1]];
@@ -978,6 +1009,16 @@ const MODES={
       {t:'Dona nobis pacem',d:'En 3/4 · entras en el compás 9',set:['dona'],n:1,tick:true,rounds:3},
       {t:'Sin metrónomo',d:'Los cuatro cánones · cuentas tú',set:['martinillo','pachelbel','abend','dona'],n:1,tick:false},
       {t:'Voz 2 y voz 3',d:'Dos entradas · sin metrónomo',set:['martinillo','pachelbel','abend','dona'],n:2,tick:false}
+    ]},
+  intervalos:{name:'Intervalos',col:4,rounds:10,desc:'La distancia entre dos notas: reconócela de oído, léela en el pentagrama, constrúyela y cántala.',
+    levels:[
+      {t:'Los básicos',d:'3.ª menor, 3.ª mayor, 5.ª justa y 8.ª · de oído',kind:'ear',set:[3,4,7,12],dir:['up']},
+      {t:'Todos los intervalos',d:'De la 2.ª menor a la 8.ª · subiendo · de oído',kind:'ear',set:[1,2,3,4,5,6,7,8,9,10,11,12],dir:['up']},
+      {t:'Sube, baja o a la vez',d:'Los mismos, también bajando y con las dos notas juntas',kind:'ear',set:[1,2,3,4,5,6,7,8,9,10,11,12],dir:['up','down','harm']},
+      {t:'En el pentagrama',d:'Léelos · con aumentados y disminuidos',kind:'read'},
+      {t:'Construye el intervalo',d:'Te doy una nota: escribe la otra · mayores, menores y justos',kind:'build',adv:false},
+      {t:'Aumentados y disminuidos',d:'Constrúyelos con el ♯ o el ♭ que toca',kind:'build',adv:true},
+      {t:'Canta el intervalo',d:'Con el micrófono: escucha una nota y canta la otra',kind:'sing',rounds:6}
     ]}
 };
 /* Cánones de dominio público. Cada nota: nombre y octava, y su duración en tiempos tras «_» (sin nada, 1 tiempo).
@@ -996,8 +1037,8 @@ const CANONS={
 };
 function parseMel(s,tr){const out=[];let b=0;String(s).split(/\s+/).forEach(tok=>{const m=tok.match(/^([A-G])(#|b)?(\d)(?:_([\d.]+))?$/);if(!m)return;
   const pc={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0),d=m[4]?parseFloat(m[4]):1;out.push({m:12*(+m[3]+1)+pc+(tr||0),b,d});b+=d;});out.len=b;return out;}
-const MODE_KEYS=['lectura','signos','dictado','notas','afina','tonica','acordes','voces','eco','silencio','canon'];
-const GROUPS=[['Leer música',['lectura','signos','dictado']],['Educar el oído',['notas','afina','tonica','acordes','voces']],['Ritmo y entradas',['eco','silencio','canon']]];
+const MODE_KEYS=['lectura','signos','dictado','notas','afina','tonica','acordes','voces','eco','silencio','canon','intervalos'];
+const GROUPS=[['Leer música',['lectura','signos','dictado']],['Educar el oído',['notas','intervalos','afina','tonica','acordes','voces']],['Ritmo y entradas',['eco','silencio','canon']]];
 /* Reto del día: cada día un juego distinto, por turnos; los niveles de cada pregunta son iguales para todo el grupo */
 const RETO_ROT=['notas','signos','afina','eco','lectura','tonica','voces','silencio','dictado','acordes','canon'];
 const RETO_PLAN={notas:[3,3,3,5,5,5,6,6,8,8],lectura:[1,1,2,2,2,4,4,4],signos:[6,6,6,6,6,6,6,6],dictado:[1,2,2,3],afina:[1,1,2,2,3,3,5,5],tonica:[1,2,2,3,4,5],acordes:[1,1,2,3,3,4,4,4],voces:[1,2,3,3,6,6],eco:[1,2,3,4],silencio:[1,2,3],canon:[1,3,4]};
@@ -1019,7 +1060,9 @@ const BADGES=[
   {k:'armonia',t:'Armonía',d:'Llega al nivel 4 de Acordes',f:p=>p.lv.acordes>=4},
   {k:'unisono',t:'Oído de coro',d:'90 % en ¿Afinado o desafinado?, nivel 5 o más',f:p=>p.hist.some(h=>h.m==='afina'&&h.l>=5&&h.a>=90)},
   {k:'satb',t:'Cuatro voces',d:'Llega al último nivel de Encuentra tu voz',f:p=>p.lv.voces>=6},
-  {k:'reto5',t:'Fiel al reto',d:'Completa 5 retos del día',f:p=>new Set(p.hist.filter(h=>h.m==='reto').map(h=>h.d)).size>=5}
+  {k:'reto5',t:'Fiel al reto',d:'Completa 5 retos del día',f:p=>new Set(p.hist.filter(h=>h.m==='reto').map(h=>h.d)).size>=5},
+  {k:'interv',t:'Buen intervalo',d:'Llega al nivel 5 de Intervalos',f:p=>(p.lv.intervalos||1)>=5},
+  {k:'saltos',t:'Saltos seguros',d:'90 % en Canta el intervalo',f:p=>p.hist.some(h=>h.m==='intervalos'&&h.l>=7&&h.a>=90)}
 ];
 
 /* ============ Ajustes de este dispositivo ============ */
@@ -1306,7 +1349,7 @@ function posText(clef,m){const o=dia(m)-CLEFB[clef];
 /* ============ Datos del jugador y del grupo ============ */
 const MAXH=200;
 const NET={groups:{},group:null,scope:'mine',inviteCode:'',inviteGroup:null,mode:'local',db:null,user:null,uid:null,token:null,registered:false,appUrl:'',online:false,canWrite:true,loaded:false,players:[],owner:false,status:'connecting'};
-function blankMe(){return{nick:'',av:0,inst:'Voz',insts:['Voz'],xp:0,g:0,lv:{lectura:1,signos:1,dictado:1,notas:1,afina:1,tonica:1,acordes:1,voces:1,eco:1,silencio:1,canon:1},st:{n:0,best:0,last:''},bd:[],hist:[],updated:0};}
+function blankMe(){return{nick:'',av:0,inst:'Voz',insts:['Voz'],xp:0,g:0,lv:{lectura:1,signos:1,dictado:1,notas:1,afina:1,tonica:1,acordes:1,voces:1,eco:1,silencio:1,canon:1,intervalos:1},st:{n:0,best:0,last:''},bd:[],hist:[],updated:0};}
 let ME=blankMe();
 function sanitizeP(d){
   const b=blankMe();if(!d||typeof d!=='object')return b;
@@ -2406,9 +2449,9 @@ function nextRound(){
   G.round++;G.onKey=null;renderDots();$('#g-stage').className='g-stage';msg('');setActions('');
   if(G.mode==='reto')G.level=RETO_PLAN[G.sub][G.round-1];
   const m=G.mode==='reto'?G.sub:G.mode;
-  ({lectura:roundLectura,notas:roundNotas,eco:roundEco,silencio:roundSilencio,acordes:roundAcordes,afina:roundAfina,voces:roundVoces,dictado:roundDictado,tonica:roundTonica,signos:roundSignos,canon:roundCanon})[m](G.tok);
+  ({lectura:roundLectura,notas:roundNotas,eco:roundEco,silencio:roundSilencio,acordes:roundAcordes,afina:roundAfina,voces:roundVoces,dictado:roundDictado,tonica:roundTonica,signos:roundSignos,canon:roundCanon,intervalos:roundIntervalos})[m](G.tok);
 }
-function exitGame(){if(G.active&&G.rounds>0&&G.res.length>=G.rounds)finishGame();G.tok++;G.active=false;G.onKey=null;tlClear();stopAll();rnd=Math.random;showGame(false);renderAll();}
+function exitGame(){gmClose();if(G.active&&G.rounds>0&&G.res.length>=G.rounds)finishGame();G.tok++;G.active=false;G.onKey=null;tlClear();stopAll();rnd=Math.random;showGame(false);renderAll();}
 
 /* --- Teoría: la chuleta del pentagrama, disponible en cualquier momento --- */
 const FIGS=[{dur:4,t:'Redonda',d:'4 tiempos'},{dur:2,t:'Blanca',d:'2 tiempos'},{dur:1,t:'Negra',d:'1 tiempo'},{dur:1,dot:true,t:'Negra con puntillo',d:'1 tiempo y medio'},
@@ -2428,8 +2471,26 @@ function theoryTab(){
   const md=G.mode==='reto'?G.sub:G.mode;
   if(md==='eco'||md==='silencio'||md==='canon')return 'fig';
   if(md==='signos')return 'signos';
+  if(md==='intervalos')return 'iv';
   if(md==='lectura'){const L=MODES.lectura.levels[G.level-1];if(L.kind==='rhythm')return 'fig';if(L.clef==='bass')return 'fa';}
   return 'sol';
+}
+/* Teoría de intervalos: cómo se cuentan, la tabla con ejemplos para oír, los que suenan igual y las inversiones */
+const IV_SONG={'2m':'«Tiburón»','2M':'«Cumpleaños feliz»','3m':'«Smoke on the Water»','3M':'«When the Saints»','4J':'«Sublime gracia» (Amazing Grace)','4A':'«María» (West Side Story)','5J':'«Estrellita, ¿dónde estás?»','6M':'«My Bonnie»','8J':'«Somewhere over the Rainbow»'};
+function ivTheory(){
+  const ex=I=>{const b=I.k==='7d'?spN(0,1,4):spN(0,0,4),x=ivFrom(b,I.n,I.s,false);return{b,x};};
+  const row=I=>{const {b,x}=ex(I);return '<button type="button" class="iv-row" data-ivp="'+b.m+','+x.m+'" style="--c:'+ivCol(I)+'"><i aria-hidden="true"></i><span><b>'+I.t+'</b><small>'+esc(spName(b)+' – '+spName(x))+(IV_SONG[I.k]?' · '+IV_SONG[I.k]:'')+'</small></span><span class="iv-st">'+I.s+'<small>'+(I.s===1?'semitono':'semitonos')+'</small></span></button>';};
+  const pair=(a,z)=>{const A=ivK(a),Z=ivK(z),ea=ex(A),ez=ex(Z);return '<button type="button" class="iv-row iv-eq" data-ivp="'+ea.b.m+','+ea.x.m+'" style="--c:'+ivCol(A)+'"><i aria-hidden="true"></i><span><b>'+A.t+' = '+Z.t+'</b><small>'+esc(spName(ea.b)+' – '+spName(ea.x)+' suena como '+spName(ez.b)+' – '+spName(ez.x))+'</small></span><span class="iv-st">'+A.s+'<small>semitonos</small></span></button>';};
+  return '<p class="th-tip">Un intervalo es la distancia entre dos notas. Tiene un <b>número</b> y un <b>apellido</b>.</p>'+
+    '<p class="th-tip"><b>El número:</b> cuenta las notas, la primera y la última también. De '+esc(ivLN()[0])+' a '+esc(ivLN()[2])+': '+esc(ivLN().slice(0,3).join(', '))+' → 3 notas → <b>3.ª</b>. Los ♯ y ♭ no cambian el número: '+esc(spName(spN(0,0,4))+' – '+spName(spN(2,-1,4)))+' también es una 3.ª.</p>'+
+    '<p class="th-tip"><b>El apellido</b> sale de los semitonos (un semitono es lo que hay de una tecla del piano a la de al lado). Las 2.ª, 3.ª, 6.ª y 7.ª son <b>mayores</b> o <b>menores</b>; las 4.ª, 5.ª y 8.ª, <b>justas</b>. Con un semitono de más que la mayor o la justa, el intervalo es <b>aumentado</b>; con uno de menos que la menor o la justa, <b>disminuido</b>.</p>'+
+    '<h3>Todos los intervalos</h3><p class="th-tip">Toca uno para oírlo: primero las notas seguidas y luego juntas. Las canciones ayudan a reconocerlos de oído: empiezan con ese salto.</p>'+
+    '<div class="iv-list">'+IVS.map(row).join('')+'</div>'+
+    '<h3>Suenan igual, se escriben distinto</h3><p class="th-tip">De oído no se distinguen: solo cambia cómo se escriben y cómo se llaman.</p>'+
+    '<div class="iv-list">'+[['2A','3m'],['4A','5d'],['5A','6m'],['7d','6M']].map(([a,z])=>pair(a,z)).join('')+'</div>'+
+    '<h3>Al revés: las inversiones</h3><p class="th-tip">Si la nota de abajo sube una octava, el intervalo se invierte. Los números suman <b>9</b> y los semitonos suman <b>12</b>. La mayor pasa a menor, la aumentada a disminuida, y la justa sigue justa.</p>'+
+    '<div class="iv-inv">'+[['2.ª','7.ª'],['3.ª','6.ª'],['4.ª','5.ª'],['8.ª','unísono']].map(([a,z])=>'<span><b>'+a+'</b> ↔ <b>'+z+'</b></span>').join('')+'</div>'+
+    '<p class="th-tip">Ejemplo: '+esc(spName(spN(0,0,4))+' – '+spName(spN(2,0,4)))+' es una 3.ª mayor; al revés, '+esc(spName(spN(2,0,4))+' – '+spName(spN(0,0,5)))+' es una 6.ª menor (3 + 6 = 9; 4 + 8 = 12 semitonos).</p>';
 }
 function openTheory(tab){
   tab=tab||theoryTab();const N=names(),inGame=!$('#game').hidden;
@@ -2442,15 +2503,18 @@ function openTheory(tab){
   else if(tab==='fa')body='<p class="th-tip">La clave de fa abraza con sus dos puntos la <b>4.ª línea</b>: ahí está <b>'+N[5]+'</b>. Es la clave del bajo y de las voces graves.</p>'+row('bass',diatIn(43,57),'bs')+
     '<p class="th-tip">Líneas: <b>'+list([7,11,2,5,9])+'</b>. Espacios: <b>'+list([9,0,4,7])+'</b>.</p><h3>Con líneas adicionales</h3>'+row('bass',[40,41,59,60],'bl')+
     '<p class="th-tip">El <b>'+N[0]+' central</b> queda en la primera línea adicional de arriba: es el mismo '+N[0]+' que, en clave de sol, va en la línea adicional de abajo.</p>';
+  else if(tab==='iv')body=ivTheory();
   else if(tab==='signos')body='<p class="th-tip">Los signos que más verás en las partituras de coro.</p><div class="figs sg-list">'+SIGNS.map(x=>'<div class="fig sg">'+signSVG(x)+'<span><b>'+x.name+'</b><small>'+x.mean+'</small></span></div>').join('')+'</div>';
   else body='<p class="th-tip">En un compás de <b>4/4</b> caben 4 tiempos. Cuenta «1, 2, 3, 4» mientras lees: cada figura dura lo que dice su tarjeta.</p><div class="figs">'+FIGS.map(f=>'<div class="fig">'+figSVG(f)+'<span><b>'+f.t+'</b><small>'+f.d+'</small></span></div>').join('')+'</div>';
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Teoría</h2><button class="btn sm" type="button" id="th-close">'+(inGame?'Volver al ejercicio':'Cerrar')+'</button></div>'+
-    '<div class="seg" role="tablist">'+[['sol','Clave de sol'],['fa','Clave de fa'],['fig','Figuras'],['signos','Signos']].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(k===tab)+'" data-th="'+k+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="seg th-tabs" role="tablist">'+[['sol','Clave de sol'],['fa','Clave de fa'],['fig','Figuras'],['signos','Signos'],['iv','Intervalos']].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(k===tab)+'" data-th="'+k+'">'+t+'</button>').join('')+'</div>'+
     (tab==='sol'||tab==='fa'?'<p class="th-tip">Toca cualquier nota para oírla.</p>':'')+'<div class="th-sec">'+body+'</div>',
   box=>{
     $$('[data-th]',box).forEach(b=>b.onclick=()=>openTheory(b.dataset.th));
     $('#th-close',box).onclick=closeSheet;
     $$('.hitcol',box).forEach(r=>r.addEventListener('click',()=>{ac();playNote(+r.dataset.m,AU.ctx.currentTime+0.02,0.85,0.9);flashNote(r.dataset.id,700);}));
+    $$('[data-ivp]',box).forEach(r=>r.onclick=()=>{ac();const [a,z]=r.dataset.ivp.split(',').map(Number),t=AU.ctx.currentTime+0.05;playNote(a,t,0.85,0.75);playNote(z,t+0.8,0.85,0.85);playNote(a,t+1.75,0.6,1.3);playNote(z,t+1.75,0.6,1.3);
+      r.classList.add('on');setTimeout(()=>r.classList.remove('on'),3000);});
   },true);
 }
 
@@ -3044,6 +3108,238 @@ function roundSignos(tok){
   G.onKey=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=btns.length)answer(btns[n-1].dataset.k);};
 }
 
+/* --- Intervalos ---
+   Las notas van escritas de verdad: letra (0 = Do … 6 = Si), alteración (−1 bemol, +1 sostenido) y octava (4 = la del Do central).
+   Así Do–Sol♯ (5.ª aumentada) y Do–La♭ (6.ª menor) suenan igual pero se escriben y se llaman distinto. */
+const IV_NAT=[0,2,4,5,7,9,11];
+const spN=(L,a,o)=>({L,a,o,m:(o+1)*12+IV_NAT[L]+a});
+const ivLN=()=>S.cfg.nota==='en'?['C','D','E','F','G','A','B']:['Do','Re','Mi','Fa','Sol','La','Si'];
+const spName=n=>ivLN()[n.L]+(['𝄫','♭','','♯','𝄪'][n.a+2]||'');
+function ivFrom(b,n,s,down){
+  if(down){let L=b.L-(n-1),o=b.o;while(L<0){L+=7;o--;}return spN(L,b.m-s-((o+1)*12+IV_NAT[L]),o);}
+  const L=(b.L+n-1)%7,o=b.o+Math.floor((b.L+n-1)/7);return spN(L,b.m+s-((o+1)*12+IV_NAT[L]),o);
+}
+const IVS=[
+  {k:'2m',n:2,s:1,t:'2.ª menor'},{k:'2M',n:2,s:2,t:'2.ª mayor'},{k:'2A',n:2,s:3,t:'2.ª aumentada'},
+  {k:'3m',n:3,s:3,t:'3.ª menor'},{k:'3M',n:3,s:4,t:'3.ª mayor'},
+  {k:'4J',n:4,s:5,t:'4.ª justa'},{k:'4A',n:4,s:6,t:'4.ª aumentada'},
+  {k:'5d',n:5,s:6,t:'5.ª disminuida'},{k:'5J',n:5,s:7,t:'5.ª justa'},{k:'5A',n:5,s:8,t:'5.ª aumentada'},
+  {k:'6m',n:6,s:8,t:'6.ª menor'},{k:'6M',n:6,s:9,t:'6.ª mayor'},
+  {k:'7d',n:7,s:9,t:'7.ª disminuida'},{k:'7m',n:7,s:10,t:'7.ª menor'},{k:'7M',n:7,s:11,t:'7.ª mayor'},
+  {k:'8J',n:8,s:12,t:'8.ª justa'}];
+const ivK=k=>IVS.find(x=>x.k===k);
+const ivCol=I=>COLS[(I.n-2)%7];
+/* De oído solo cuentan los semitonos: el tritono es a la vez 4.ª aumentada y 5.ª disminuida */
+const IV_EAR={1:'2m',2:'2M',3:'3m',4:'3M',5:'4J',6:'4A',7:'5J',8:'6m',9:'6M',10:'7m',11:'7M',12:'8J'};
+const IV_COM=['2m','2M','3m','3M','4J','5J','6m','6M','7m','7M','8J'],IV_ADV=['2A','4A','5d','5A','7d'];
+const ivOdd=n=>(n.a===1&&(n.L===2||n.L===6))||(n.a===-1&&(n.L===0||n.L===3)); /* Mi♯, Si♯, Do♭, Fa♭ */
+function ivPickBase(lo,hi,pAcc){
+  for(let t=0;t<200;t++){
+    const L=ri(7),a=rnd()<pAcc?(rnd()<0.5?1:-1):0,n0=spN(L,a,4);if(ivOdd(n0))continue;
+    const os=[1,2,3,4,5,6].filter(o=>{const m=spN(L,a,o).m;return m>=lo&&m<=hi;});
+    if(os.length)return spN(L,a,pick(os));
+  }
+  return spN(0,0,4);
+}
+function ivPair(I,lo,hi,pAcc,down,odd){
+  for(let t=0;t<300;t++){const b=ivPickBase(lo,hi,pAcc),x=ivFrom(b,I.n,I.s,down);if(Math.abs(x.a)<=1&&(odd||!ivOdd(x)))return[b,x];}
+  const b=spN(0,0,4);return[b,ivFrom(b,I.n,I.s,down)];
+}
+/* «Do-Re-Mi: 3 notas, 3.ª. De Do a Mi♭ hay 3 semitonos: menor.» */
+function ivWhy(b,x,I,down){
+  const LN=ivLN(),seq=Array.from({length:I.n},(_,i)=>LN[((b.L+(down?-i:i))%7+7)%7]).join('-');
+  return seq+': '+I.n+' notas, '+I.n+'.ª. De '+spName(b)+' a '+spName(x)+' hay '+I.s+(I.s===1?' semitono':' semitonos')+': '+I.t.split(' ')[1]+'.';
+}
+/* Pentagrama con dos notas escritas (o la segunda por descubrir: null). harm: las dos a la vez */
+function ivStaff(ns,harm,clef,ids){
+  const W=240,st=mkStaff(clef,38),H=st.bot+42,b=CLEFB[clef],k=SP/250,dO=n=>n.o*7+n.L,yD=d=>st.bot-(d-b)*SP/2;
+  const xs=harm?[128,128]:[100,170],near=harm&&ns[0]&&ns[1]&&Math.abs(dO(ns[1])-dO(ns[0]))<=1,xOf=i=>xs[i]+(near&&i===1?13:0);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Intervalo en el pentagrama">';
+  ns.forEach((n,i)=>{if(n)s+=halo(ids&&ids[i],xOf(i),yD(dO(n)),n.a?'#8f8676':COLS[n.L]);});
+  s+=staffLines(st,8,W-8)+clefSVG(st,12)+'<line x1="'+(W-8)+'" x2="'+(W-8)+'" y1="'+st.y0+'" y2="'+st.bot+'" stroke="'+INK+'" stroke-width="1.3"/>';
+  ns.forEach((n,i)=>{
+    const x=xOf(i),id=ids&&ids[i]?' id="'+ids[i]+'"':'';
+    if(!n){s+='<g'+id+'><rect x="'+(x-17)+'" y="'+(st.y0-16)+'" width="34" height="'+(st.bot-st.y0+32)+'" rx="9" class="sc-slot"/><text x="'+x+'" y="'+((st.y0+st.bot)/2)+'" text-anchor="middle" dominant-baseline="central" class="sc-q">?</text></g>';return;}
+    const d=dO(n),y=yD(d);let g='';
+    for(let j=b-2;j>=d;j-=2)g+=ledger(x,yD(j));
+    for(let j=b+10;j<=d;j+=2)g+=ledger(x,yD(j));
+    if(n.a){const ax=(harm&&i===1?xs[0]-(ns[0]&&ns[0].a?13:0):x)-(n.a>0?22:24);g+=gl(n.a>0?'sharp':'flat',ax,y+131*k);}
+    g+='<path d="'+GLY.hwhole+'" transform="translate('+f1(x-257*k)+' '+f1(y+134*k)+') scale('+k+' '+(-k)+')" fill="'+INK+'"/>';
+    s+='<g'+id+'>'+g+'</g>';
+  });
+  return s+'</svg>';
+}
+function ivPlay(b,x,harm,t,ids){
+  if(harm){playNote(b.m,t,0.7,1.7);playNote(x.m,t,0.7,1.7);if(ids)at(t,()=>{flashNote(ids[0],900);flashNote(ids[1],900);});return t+1.9;}
+  playNote(b.m,t,0.85,0.85);playNote(x.m,t+0.9,0.85,1.05);if(ids){at(t,()=>flashNote(ids[0],600));at(t+0.9,()=>flashNote(ids[1],700));}return t+2.1;
+}
+/* Al acabar: las dos notas seguidas y luego juntas */
+function ivShow(b,x,t){playNote(b.m,t,0.8,0.8);playNote(x.m,t+0.85,0.8,0.9);playNote(b.m,t+1.9,0.6,1.5);playNote(x.m,t+1.9,0.6,1.5);
+  at(t,()=>flashNote('ivb',600));at(t+0.85,()=>flashNote('ivt',600));at(t+1.9,()=>{flashNote('ivb',900);flashNote('ivt',900);});}
+function roundIntervalos(tok){
+  const L=MODES.intervalos.levels[G.level-1];
+  if(L.kind!=='sing')gmClose();
+  ({ear:ivEar,read:ivRead,build:ivBuild,sing:ivSing})[L.kind](tok,L);
+}
+/* De oído: suenan dos notas y eliges el intervalo */
+function ivEar(tok,L){
+  const c=AU.ctx,nb=noteBase();
+  let s;do{s=pick(L.set);}while(s===G.lastM&&L.set.length>1);G.lastM=s;
+  const dir=pick(L.dir),down=dir==='down',harm=dir==='harm',I=ivK(IV_EAR[s]);
+  const [b,x]=ivPair(I,down?nb+8:nb-3,down?nb+19:nb+7,0.25,down,false);noteBuf(b.m);noteBuf(x.m);
+  const opts=L.set.map(v=>{const J=ivK(IV_EAR[v]),p=J.t.split(' ');return{k:v,b:v===6?'Tritono':p[0],s:v===6?'4.ª aum. o 5.ª dism.':p[1],col:ivCol(J)};});
+  const name=s===6?'Tritono':I.t,full=(s===6?'Tritono: 4.ª aumentada o 5.ª disminuida':I.t)+' · '+spName(b)+' – '+spName(x);
+  const st=$('#g-stage');
+  st.innerHTML='<div class="phase" id="ph">Escucha</div><div class="myst-wrap"><div class="myst" id="myst"><span>'+(harm?'≡':down?'↓':'↑')+'</span></div></div>'+
+    '<p class="keyline">'+(harm?'Las dos notas a la vez':down?'La segunda nota <b>baja</b>':'La segunda nota <b>sube</b>')+'</p>'+
+    '<div class="opts-big iv-opts n'+opts.length+'" id="opts">'+opts.map(o=>'<button type="button" class="glass opt-big" data-k="'+o.k+'" style="--c:'+o.col+'" disabled><b>'+o.b+'</b><small>'+o.s+'</small></button>').join('')+'</div>';
+  if(G.round===1)msg(L.set.length<5?'Suenan dos notas. Pista: la 8.ª es la misma nota más aguda, y la 5.ª suena «hueca», como el principio de «Estrellita, ¿dónde estás?».':'Si dudas, pulsa «Teoría» arriba: en Intervalos hay canciones para reconocer cada uno.');
+  const btns=$$('#opts .opt-big');let uses=0,done=false,askedAt=0;
+  const lightM=()=>{const e=$('#myst');if(e){e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),900);}};
+  const go=()=>{const t=c.currentTime+0.25;lightM();return ivPlay(b,x,harm,t);};
+  const tEnd=go();
+  at(tEnd,()=>{if(tok!==G.tok||done)return;ph('¿Qué intervalo es?');askedAt=performance.now();btns.forEach(bt=>bt.disabled=false);
+    setActions('<button class="btn ghost sm" type="button" id="rp">Escuchar otra vez</button>',{rp:()=>{uses++;go();}});});
+  const answer=k=>{
+    if(done||tok!==G.tok||!askedAt)return;done=true;G.onKey=null;btns.forEach(bt=>bt.disabled=true);setActions('');stopAll();
+    const ok=+k===s,el=btns.find(bt=>bt.dataset.k===String(k)),right=btns.find(bt=>bt.dataset.k===String(s));
+    const mE=$('#myst');mE.classList.add('reveal');mE.style.setProperty('--c',ivCol(I));mE.querySelector('span').textContent=s===6?'Trit.':I.t.split(' ')[0];
+    if(ok){el.classList.add('ok');chime();const pts=addResult(1,(10+(performance.now()-askedAt<3000?2:0))*Math.max(0.4,1-0.15*uses)*mult(G.level));floatPts(el,pts);ph('¡Bien! '+esc(name)+'<small>'+esc(spName(b)+' – '+spName(x))+'</small>');setTimeout(()=>{if(tok===G.tok)nextRound();},1500);}
+    else{el.classList.add('bad');right.classList.add('ok');addResult(0,0);thud();
+      const J=ivK(IV_EAR[+k]);
+      ph('Era '+esc(full)+'<small>Escucha: primero la que elegiste, luego la correcta</small>');
+      const t=c.currentTime+0.5,mine={m:down?b.m-J.s:b.m+J.s};ivPlay(b,mine,harm,t);ivPlay(b,x,harm,t+(harm?2.2:2.4));
+      nextBtn();}
+  };
+  btns.forEach(bt=>bt.onclick=()=>answer(bt.dataset.k));
+  G.onKey=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=Math.min(9,btns.length))answer(btns[n-1].dataset.k);};
+}
+/* En el pentagrama: se ven (y se oyen) dos notas; hay que leer el número y el apellido */
+function ivRead(tok,L){
+  const c=AU.ctx,nb=noteBase(),clef=nb<60?'bass':'treble',lo=clef==='bass'?43:60,hi=clef==='bass'?55:72;
+  let k;do{k=rnd()<0.45?pick(IV_ADV):pick(IV_COM);}while(k===G.lastM);G.lastM=k;
+  const I=ivK(k),harm=rnd()<0.3,[b,x]=ivPair(I,lo,hi,0.3,false,true);noteBuf(b.m);noteBuf(x.m);
+  let opts=[I,...IVS.filter(v=>v.n===I.n&&v!==I),...IVS.filter(v=>v.s===I.s&&v.n!==I.n)];opts=opts.filter((v,i)=>opts.indexOf(v)===i);
+  const rest=shuffle(IVS.filter(v=>!opts.includes(v)));while(opts.length<6)opts.push(rest.pop());
+  opts=opts.slice(0,6).sort((p,q)=>p.n-q.n||p.s-q.s);
+  const st=$('#g-stage');
+  st.innerHTML='<div class="phase" id="ph">¿Qué intervalo es?</div><div class="score narrow" id="score">'+ivStaff([b,x],harm,clef,['ivb','ivt'])+'</div>'+
+    '<div class="opts-big iv-opts n6" id="opts">'+opts.map(o=>{const p=o.t.split(' ');return '<button type="button" class="glass opt-big" data-k="'+o.k+'" style="--c:'+ivCol(o)+'"><b>'+p[0]+'</b><small>'+p[1]+'</small></button>';}).join('')+'</div>';
+  if(G.round===1)msg('Cuenta las notas para el número (las dos de los extremos también) y los semitonos para el apellido. Fíjate en los ♯ y ♭: suenan igual dos intervalos que se escriben distinto.');
+  const btns=$$('#opts .opt-big'),askedAt=performance.now();let done=false,uses=0;
+  const go=()=>ivPlay(b,x,harm,c.currentTime+0.2,['ivb','ivt']);go();
+  setActions('<button class="btn ghost sm" type="button" id="rp">Escuchar</button>',{rp:()=>{uses++;go();}});
+  const answer=kk=>{
+    if(done||tok!==G.tok)return;done=true;G.onKey=null;btns.forEach(bt=>bt.disabled=true);setActions('');
+    const ok=kk===k,el=btns.find(bt=>bt.dataset.k===kk),right=btns.find(bt=>bt.dataset.k===k);
+    if(ok){el.classList.add('ok');chime();const pts=addResult(1,(12+(performance.now()-askedAt<6000?2:0))*mult(G.level));floatPts(el,pts);ph('¡Bien! '+esc(I.t)+'<small>'+esc(ivWhy(b,x,I))+'</small>');setTimeout(()=>{if(tok===G.tok)nextRound();},2600);}
+    else{el.classList.add('bad');right.classList.add('ok');addResult(0,0);thud();ph('Es una '+esc(I.t)+'<small>'+esc(ivWhy(b,x,I))+'</small>');nextBtn();}
+  };
+  btns.forEach(bt=>bt.onclick=()=>answer(bt.dataset.k));
+  G.onKey=e=>{const n=parseInt(e.key,10);if(n>=1&&n<=btns.length)answer(btns[n-1].dataset.k);};
+}
+/* Construye: te doy una nota y un intervalo; eliges la alteración y tocas la letra */
+function ivBuild(tok,L){
+  const c=AU.ctx,nb=noteBase(),clef=nb<60?'bass':'treble',lo=clef==='bass'?43:60,hi=clef==='bass'?55:71,LN=ivLN();
+  let k;do{k=L.adv&&rnd()<0.7?pick(IV_ADV):pick(IV_COM);}while(k===G.lastM);G.lastM=k;
+  const I=ivK(k),[b,x]=ivPair(I,lo,hi,L.adv?0.35:0.2,false,L.adv);noteBuf(b.m);noteBuf(x.m);
+  let acc=0,done=false,uses=0;const askedAt=performance.now();
+  const st=$('#g-stage');
+  st.innerHTML='<div class="phase" id="ph">Construye el intervalo</div>'+
+    '<div class="iv-q"><button type="button" class="iv-n" id="ivbase" style="--c:'+(b.a?'#8f8676':COLS[b.L])+'" aria-label="Oír '+esc(spName(b))+'">'+esc(spName(b))+'</button><span class="iv-plus">+</span><span class="iv-w"><b>'+I.t+'</b><small>hacia arriba</small></span></div>'+
+    '<div class="score narrow" id="score">'+ivStaff([b,null],false,clef,['ivb','ivt'])+'</div>'+
+    '<div class="iv-acc" role="group" aria-label="Alteración">'+[[-1,'♭','Bemol'],[0,'♮','Sin alteración'],[1,'♯','Sostenido']].map(([a,sy,lab])=>'<button type="button" data-a="'+a+'" aria-pressed="'+(a===0)+'" aria-label="'+lab+'">'+sy+'</button>').join('')+'</div>'+
+    '<div class="tiles c7" id="tiles">'+LN.map((n,i)=>'<button type="button" class="glass tile" data-l="'+i+'" style="--c:'+COLS[i]+'"><span class="nm">'+n+'</span></button>').join('')+'</div>';
+  if(G.round===1)msg(L.adv?'Primero el número (cuenta las letras) y luego los semitonos: el ♯ o el ♭ es lo que lo hace aumentado o disminuido.':'Cuenta las letras desde la nota que te doy (ella cuenta como 1) y luego ajusta con ♯ o ♭ hasta tener los semitonos justos. Elige la alteración y toca la nota.');
+  const hearB=()=>{playNote(b.m,c.currentTime+0.03,0.85,0.9);flashNote('ivb',600);};
+  hearB();$('#ivbase').onclick=hearB;
+  const tiles=$$('#tiles .tile'),accB=$$('.iv-acc button',st);
+  const setAcc=a=>{acc=a;accB.forEach(bt=>bt.setAttribute('aria-pressed',String(+bt.dataset.a===a)));tiles.forEach((tl,i)=>{tl.querySelector('.nm').textContent=LN[i]+(a>0?'♯':a<0?'♭':'');});};
+  accB.forEach(bt=>bt.onclick=()=>{if(!done)setAcc(+bt.dataset.a);});
+  const answer=Lx=>{
+    if(done||tok!==G.tok)return;done=true;G.onKey=null;tiles.forEach(tl=>tl.disabled=true);accB.forEach(bt=>bt.disabled=true);setActions('');
+    const okL=Lx===x.L,ok=okL&&acc===x.a,el=tiles[Lx],right=tiles[x.L];
+    $('#score').innerHTML=ivStaff([b,x],false,clef,['ivb','ivt']);
+    ivShow(b,x,c.currentTime+0.35);
+    if(ok){el.classList.add('ok');chime();const pts=addResult(1,(15+(performance.now()-askedAt<8000?3:0))*Math.max(0.5,1-0.15*uses)*mult(G.level));floatPts(el,pts);
+      ph('¡Bien! '+esc(spName(b)+' – '+spName(x))+'<small>'+esc(ivWhy(b,x,I))+'</small>');setTimeout(()=>{if(tok===G.tok)nextRound();},3400);}
+    else if(okL){el.classList.add('ok');addResult(0.5,7*mult(G.level));
+      ph('Casi: es '+esc(spName(x))+'<small>La letra está bien; '+(x.a?'lleva '+(x.a>0?'sostenido':'bemol'):'va sin alteración')+'. '+esc(ivWhy(b,x,I))+'</small>');nextBtn();}
+    else{el.classList.add('bad');right.classList.add('ok');addResult(0,0);thud();ph('Era '+esc(spName(x))+'<small>'+esc(ivWhy(b,x,I))+'</small>');nextBtn();}
+  };
+  tiles.forEach((tl,i)=>tl.onclick=()=>answer(i));
+  setActions('<button class="btn ghost sm" type="button" id="rp">Oír '+esc(spName(b))+'</button>',{rp:()=>{uses++;hearB();}});
+  G.onKey=e=>{const kk=e.key.toLowerCase(),i='cdefgab'.indexOf(kk);
+    if(e.key==='#'||e.key==='+')setAcc(1);else if(e.key==='-')setAcc(-1);else if(e.key==='0'||kk==='n')setAcc(0);else if(i>=0&&kk.length===1)answer(i);};
+}
+/* Canta el intervalo: el micrófono escucha en tu propio dispositivo (nada se graba ni se envía) */
+const GM={st:null,src:null,an:null,sink:null,raw:null,x:null,D:1,N:1024,a:0};
+async function gmOpen(){
+  if(GM.an)return '';
+  const md=navigator.mediaDevices;if(!md||!md.getUserMedia)return 'Este navegador no deja usar el micrófono aquí. Prueba con Chrome o Safari actualizados.';
+  const c=ac();let st=null;
+  try{st=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+  catch(e){if(e&&e.name==='OverconstrainedError'){try{st=await md.getUserMedia({audio:true});}catch(e2){return tuMicErr(e2);}}else return tuMicErr(e);}
+  if(!G.active){st.getTracks().forEach(t=>t.stop());return 'stop';}
+  if(c.state!=='running')c.resume().catch(()=>{});
+  const sr=c.sampleRate,D=Math.max(1,Math.min(4,Math.floor(sr/11000)));let N=256;while(N<sr/D*0.06)N<<=1;let L=256;while(L<N*D+256)L<<=1;
+  GM.st=st;GM.src=c.createMediaStreamSource(st);GM.an=c.createAnalyser();GM.an.fftSize=Math.min(32768,L);GM.an.smoothingTimeConstant=0;
+  GM.sink=c.createGain();GM.sink.gain.value=0;GM.src.connect(GM.an);GM.an.connect(GM.sink);GM.sink.connect(c.destination);
+  GM.raw=new Float32Array(GM.an.fftSize);GM.x=new Float64Array(N);GM.D=D;GM.N=N;GM.a=1-Math.exp(-2*Math.PI*Math.min(1400,0.2*sr/D)/sr);
+  return '';
+}
+function gmClose(){
+  if(GM.st)GM.st.getTracks().forEach(t=>{try{t.stop();}catch(e){}});
+  [GM.src,GM.an,GM.sink].forEach(n=>{if(n)try{n.disconnect();}catch(e){}});GM.st=GM.src=GM.an=GM.sink=null;
+}
+function gmPitch(){
+  if(!GM.an||!AU.ctx)return null;
+  const raw=GM.raw;GM.an.getFloatTimeDomainData(raw);
+  const L=raw.length,n=GM.N*GM.D;let e=0;for(let i=L-n;i<L;i++)e+=raw[i]*raw[i];if(Math.sqrt(e/n)<0.003)return null;
+  tuDecimate(raw,GM.D,GM.N,GM.x,GM.a);const r=tuMPM(GM.x,AU.ctx.sampleRate/GM.D,70,1100);
+  return r&&r.clar>=0.85?69+12*Math.log2(r.f/440):null;
+}
+async function ivSing(tok,L){
+  const c=AU.ctx,nb=noteBase(),clef=nb<60?'bass':'treble',pool=['2M','3m','3M','4J','5J','6M','8J'];
+  let k;do{k=pick(pool);}while(k===G.lastM);G.lastM=k;
+  const I=ivK(k),[b,x]=ivPair(I,nb-3,nb+(I.s>=9?2:5),0,false,false);noteBuf(b.m);noteBuf(x.m);
+  const st=$('#g-stage');
+  st.innerHTML='<div class="phase" id="ph">Escucha la nota</div>'+
+    '<div class="iv-q"><button type="button" class="iv-n" id="ivbase" style="--c:'+COLS[b.L]+'" aria-label="Oír '+esc(spName(b))+'">'+esc(spName(b))+'</button><span class="iv-plus">+</span><span class="iv-w"><b>'+I.t+'</b><small>hacia arriba</small></span></div>'+
+    '<div class="score narrow" id="score">'+ivStaff([b,null],false,clef,['ivb','ivt'])+'</div>'+
+    '<div class="iv-sing"><div class="iv-meter" aria-hidden="true"><span class="iv-zone"></span><i id="ivn"></i></div><p class="iv-sung" id="ivs" aria-live="polite">&nbsp;</p></div>';
+  if(G.round===1)msg('Suena una nota: después canta la otra nota del intervalo y mantenla un momento. Puedes cantar en tu octava. El micrófono escucha solo en tu móvil: no se graba nada.');
+  if(!GM.an){
+    ph('Abriendo el micrófono…');const err=await gmOpen();if(tok!==G.tok)return;
+    if(err){if(err==='stop')return;ph('No puedo usar el micrófono<small>'+esc(err)+'</small>');setActions('<button class="btn" type="button" id="nx">Salir</button>',{nx:exitGame});return;}
+  }
+  let done=false,uses=0,raf=0,from=0,hold=0,lastT=0;
+  const stop=()=>{cancelAnimationFrame(raf);raf=0;};
+  const ne=()=>$('#ivn'),se=()=>$('#ivs');
+  const listen=()=>{if(done||tok!==G.tok)return;ph('Canta la '+esc(I.t)+'<small>Sube desde '+esc(spName(b))+' y mantén la nota</small>');from=performance.now();hold=0;lastT=0;stop();raf=requestAnimationFrame(loop);};
+  const play=()=>{stop();const t=c.currentTime+0.2;playNote(b.m,t,0.85,1.0);at(t,()=>{flashNote('ivb',900);if(!done)ph('Escucha: '+esc(spName(b)));});at(t+1.5,listen);};
+  const finish=ok=>{
+    done=true;stop();setActions('');$('#score').innerHTML=ivStaff([b,x],false,clef,['ivb','ivt']);
+    if(ok){chime();addResult(1,15*Math.max(0.5,1-0.15*uses)*mult(G.level));ph('¡Bien! '+esc(spName(b)+' – '+spName(x))+'<small>'+esc(I.t)+'</small>');ivShow(b,x,c.currentTime+0.4);setTimeout(()=>{if(tok===G.tok)nextRound();},3600);}
+    else{thud();addResult(0,0);ph('Era '+esc(spName(x))+'<small>Escucha: '+esc(spName(b))+' y luego '+esc(spName(x))+'</small>');ivShow(b,x,c.currentTime+0.5);nextBtn();}
+  };
+  const loop=now=>{
+    if(done||tok!==G.tok)return;raf=requestAnimationFrame(loop);
+    if(now-lastT<40)return;const dt=lastT?Math.min(120,now-lastT):40;lastT=now;
+    const m=gmPitch();
+    if(m!=null){
+      const d=m-b.m,dd=d-12*Math.round((d-I.s)/12),err=(dd-I.s)*100,a=Math.abs(err),n=ne(),s=se();
+      if(n){n.style.left=(50+Math.max(-100,Math.min(100,err))/2)+'%';n.className=a<=35?'ok':a<=70?'casi':'mal';}
+      if(s)s.textContent='Cantas '+nName(Math.round(m))+(a<=35?' ✓':a<=70?(err<0?' · un poco bajo':' · un poco alto'):(err<0?' · es otra nota, más baja':' · es otra nota, más alta'));
+      if(a<=35){hold+=dt;if(hold>=650)finish(true);}else if(a>60)hold=Math.max(0,hold-2*dt);
+    }
+    if(now-from>12000)finish(false);
+  };
+  $('#ivbase').onclick=()=>{if(!done){uses++;play();}};
+  setActions('<button class="btn ghost sm" type="button" id="rp">Oír la nota otra vez</button>',{rp:()=>{if(!done){uses++;play();}}});
+  play();
+}
+
 /* --- Entrada en canon --- */
 async function roundCanon(tok){
   const c=AU.ctx,L=MODES.canon.levels[G.level-1],set=L.set||Object.keys(CANONS);
@@ -3103,7 +3399,7 @@ function resultCheer(o){
   return out.join(' ');
 }
 function finishGame(){
-  G.onKey=null;const acc=G.res.reduce((a,r)=>a+r.acc,0)/Math.max(1,G.res.length),a=Math.round(acc*100),today=dayKey(),reto=G.mode==='reto';
+  gmClose();G.onKey=null;const acc=G.res.reduce((a,r)=>a+r.acc,0)/Math.max(1,G.res.length),a=Math.round(acc*100),today=dayKey(),reto=G.mode==='reto';
   let x=G.score,note='',unlocked=false;const prevBest=reto?null:bestAcc(G.mode,G.level);
   if(reto&&ME.hist.some(h=>h.m==='reto'&&h.d===today)){x=0;note='Ya habías jugado el reto de hoy: esta partida es de práctica y no suma XP.';}
   if(!reto){const lv=ME.lv[G.mode];if(acc>=0.8&&G.level===lv&&lv<MODES[G.mode].levels.length){ME.lv[G.mode]=lv+1;unlocked=true;}}
@@ -3483,7 +3779,7 @@ function start(data){
     if(!$('#game').hidden&&G.onKey&&!(e.target&&e.target.tagName==='INPUT'))G.onKey(e);
   });
   window.addEventListener('hashchange',route);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(TU.on||TU.busy)){tuStop();tuRefStop();if(VIEW==='afinar')renderTuner();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)gmClose();if(document.hidden&&(TU.on||TU.busy)){tuStop();tuRefStop();if(VIEW==='afinar')renderTuner();}});
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-share]'))openShare();});
   if(data&&data.view&&!location.hash)location.hash=data.view;
   route();
