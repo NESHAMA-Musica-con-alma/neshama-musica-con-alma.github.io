@@ -400,13 +400,15 @@ const Engine = (() => {
     });
     outRef.s = abc;
   }
+  /* Orden de las voces que da la app (el solista arriba y luego de la más aguda a la más grave) */
+  const byOrd = (a, b) => a.p.ord != null && b.p.ord != null ? a.p.ord - b.p.ord : 0;
   /* Solista: sol si canta agudo, sol octavada si es voz de hombre, fa si es muy grave */
   function soloClef(ev) { const m = median((ev || []).map(e => e.midi)); return !(m < 59) ? 'treble' : m >= 48 ? 'treble-8' : 'bass'; }
   function toABCMulti(sc, lay, lyr) {
     const q = sc.mt.beat === 6 ? '3/8' : '1/4';
     const vs = sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1), abbr: (k + 1) + '.' } })).filter(x => x.v.events.length || x.k === lay.keep);
     const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
-    vs.sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k);
+    vs.sort((a, b) => byOrd(a, b) || order[a.p.part] - order[b.p.part] || a.k - b.k);
     const nMeas = Math.max(...sc.voices.map(v => v.measures.length));
     vs.forEach(x => { if (!x.v.measures.length) x.v = Object.assign({}, x.v, { measures: Array.from({ length: Math.max(1, nMeas) }, () => ({ items: [{ rest: true, full: true, dur: sc.mt.len }], len: sc.mt.len })) }); });
     let groups;
@@ -564,7 +566,8 @@ const Engine = (() => {
     const ACC = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
     let x = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="3.1">\n<work><work-title>${esc(sc.title || 'Melodía')}</work-title></work>\n<identification><encoding><software>De melodía a partitura</software></encoding></identification>\n`;
     const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
-    const parts = multi ? sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1), abbr: (k + 1) + '.' } })).filter(x => x.v.events.length).sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k)
+    const parts = multi ? sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1), abbr: (k + 1) + '.' } })).filter(x => x.v.events.length)
+      .sort((a, b) => byOrd(a, b) || order[a.p.part] - order[b.p.part] || a.k - b.k)
       : [{ v: { measures: sc.measures, clef: sc.clef }, k: 0, p: { name: 'Melodía' } }];
     const tabV = tab && sc.voices && sc.voices[tab.k] && sc.voices[tab.k].events.length ? sc.voices[tab.k] : null, tplan = tabV ? tabFrets(tabV.events, tab.inst) : null;
     x += '<part-list>' + parts.map((pt, i) => `<score-part id="P${i + 1}"><part-name>${esc(pt.p.name)}</part-name>${multi ? `<part-abbreviation>${esc(pt.p.abbr)}</part-abbreviation>` : ''}</score-part>`).join('') +
@@ -649,7 +652,7 @@ const Engine = (() => {
       0, 0xff, 0x58, 4, sc.mt.num, Math.log2(sc.mt.den), sc.mt.beat === 6 ? 36 : 24, 8,
       0, 0xff, 0x59, 2, (sc.key.fifths + 256) & 255, sc.key.minor ? 1 : 0, 0, 0xff, 0x2f, 0];
     const order = { L: -1, S: 0, A: 1, T: 2, B: 3 };
-    const vs = sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1) } })).filter(x => x.v.events.length).sort((a, b) => order[a.p.part] - order[b.p.part] || a.k - b.k);
+    const vs = sc.voices.map((v, k) => ({ v, k, p: lay.parts[k] || { part: 'S', name: 'Voz ' + (k + 1) } })).filter(x => x.v.events.length).sort((a, b) => byOrd(a, b) || order[a.p.part] - order[b.p.part] || a.k - b.k);
     const tracks = vs.map((x, ch) => {
       const name = Array.from(new TextEncoder().encode(x.p.name));
       const tr = [0, 0xff, 0x03, ...vlq(name.length), ...name, 0, 0xc0 | ch, 52];
@@ -771,12 +774,20 @@ Object.defineProperties(st, {
   audioURL: { get() { return st.voices[st.cur].audioURL; } }
 });
 const isMulti = () => st.voices.filter(v => v.notes.some(n => !n.deleted)).length > 1;
-function vLabel(k, short) {
-  const v = st.voices[k], same = st.voices.filter(x => x.part === v.part), i = same.indexOf(v);
+/* Orden de las voces en pantalla, en la partitura y al descargar: el solista arriba y después de la más aguda a la más grave
+   según las notas que canta (la nota mediana), se haya escrito antes o después y se llame como se llame. Sin notas, por su cuerda */
+const PMID = { L: 72, S: 69, A: 62, T: 57, B: 50 };
+function vMed(v) { const m = v.notes.filter(n => !n.deleted).map(n => n.midi).sort((a, b) => a - b); return m.length ? m[m.length >> 1] : PMID[v.part]; }
+function vOrder() {
+  const md = st.voices.map(vMed), solo = k => st.voices[k].part === 'L' ? 0 : 1;
+  return st.voices.map((v, k) => k).sort((a, b) => solo(a) - solo(b) || md[b] - md[a] || PORDER.indexOf(st.voices[a].part) - PORDER.indexOf(st.voices[b].part) || a - b);
+}
+function vLabel(k, short, ord) {
+  const v = st.voices[k], same = (ord || vOrder()).filter(i => st.voices[i].part === v.part), i = same.indexOf(k);
   const base = short ? PARTS[v.part].abbr.replace('.', '') : PARTS[v.part].name;
   return same.length > 1 ? base + ' ' + (i + 1) : base;
 }
-const partsLay = () => st.voices.map((v, k) => ({ part: v.part, name: vLabel(k), abbr: vLabel(k, true) + '.' }));
+const partsLay = () => { const o = vOrder(); return st.voices.map((v, k) => ({ part: v.part, name: vLabel(k, false, o), abbr: vLabel(k, true, o) + '.', ord: o.indexOf(k) })); };
 const voiceOf = id => st.voices.findIndex(v => v.notes.some(n => n.id === id));
 const nextPart = () => PORDER.find(p => !st.voices.some(v => v.part === p)) || 'S';
 /* Bloqueada por su autor: quien no es el autor solo puede escucharla, elegir voces y descargarla */
@@ -1631,7 +1642,7 @@ function closePrac() {
 }
 function paintPrac() {
   if (!pr.on || !st.sc) return;
-  const ks = st.voices.map((v, k) => k).filter(k => st.voices[k].notes.some(n => !n.deleted)), sel = q('#pt-pk');
+  const ks = vOrder().filter(k => st.voices[k].notes.some(n => !n.deleted)), sel = q('#pt-pk');
   sel.innerHTML = ks.map(k => '<option value="' + k + '"' + (k === pr.k ? ' selected' : '') + '>' + escH(vLabel(k)) + '</option>').join('');
   sel.parentNode.hidden = ks.length < 2;
   const nM = st.sc.bounds.length - 1, fs = q('#pt-pfrom'); if (pr.from >= nM) pr.from = 0;
@@ -1741,9 +1752,8 @@ const NATPC = [0, 2, 4, 5, 7, 9, 11];
 const chEn = () => { try { return S.cfg.nota === 'en'; } catch (e) { return false; } };
 /* Voz que lleva los acordes encima: la de más arriba en la partitura que tenga notas */
 function chordVoice() {
-  const ks = st.voices.map((v, k) => k).filter(k => st.voices[k].notes.some(n => !n.deleted));
-  if (!ks.length) return 0;
-  return ks.sort((a, b) => (MIXORD[st.voices[a].part] || 0) - (MIXORD[st.voices[b].part] || 0) || a - b)[0];
+  const ks = vOrder().filter(k => st.voices[k].notes.some(n => !n.deleted));
+  return ks.length ? ks[0] : 0;
 }
 /* Nombre del acorde tal como se escribe (con el transporte de la partitura): Solm o Gm según «Nombre de las notas» */
 function chordSpell(c, fifths) {
@@ -2371,7 +2381,7 @@ function paintVoices() {
   const box = q('#pt-voices'); if (!box) return;
   const many = st.voices.length > 1;
   let h = '';
-  if (many) h += st.voices.map((v, k) => '<button type="button" class="pt-vc' + (k === st.cur ? ' on' : '') + '" data-vk="' + k + '" aria-pressed="' + (k === st.cur) + '" style="--vc:' + PARTS[v.part].color + '" title="' + (k === st.cur ? 'Opciones de esta voz' : 'Editar esta voz') + '"><i></i>' + escH(vLabel(k)) + (v.notes.some(n => !n.deleted) ? '' : ' (vacía)') + (k === st.cur ? '<b aria-hidden="true">⋯</b>' : '') + '</button>').join('');
+  if (many) h += vOrder().map(k => [st.voices[k], k]).map(([v, k]) => '<button type="button" class="pt-vc' + (k === st.cur ? ' on' : '') + '" data-vk="' + k + '" aria-pressed="' + (k === st.cur) + '" style="--vc:' + PARTS[v.part].color + '" title="' + (k === st.cur ? 'Opciones de esta voz' : 'Editar esta voz') + '"><i></i>' + escH(vLabel(k)) + (v.notes.some(n => !n.deleted) ? '' : ' (vacía)') + (k === st.cur ? '<b aria-hidden="true">⋯</b>' : '') + '</button>').join('');
   if (st.voices.length < MAXV) h += '<button type="button" class="pt-vadd" id="pt-vadd">＋ ' + (many ? 'Añadir voz' : 'Añadir otra voz (coro)') + '</button>';
   /* Formato: cada voz en su pentagrama o como en las partituras de coro (sopranos y contraltos juntas; tenores y bajos juntos).
      Si con las voces que hay los dos formatos salen iguales, no se muestra */
@@ -2398,7 +2408,7 @@ function paintMix() {
   requestAnimationFrame(mixOvf);
   const many = st.voices.length > 1; box.hidden = !many; if (!many) return;
   if (!st.pmute) st.pmute = {};
-  const ks = st.voices.map((v, k) => k).sort((a, b) => MIXORD[st.voices[a].part] - MIXORD[st.voices[b].part]);
+  const ks = vOrder();
   const none = ks.every(k => !st.pmute[st.voices[k].part]);
   box.innerHTML = '<button type="button" class="pt-mx pt-mxall" data-mx="all" aria-pressed="' + none + '" title="Que suenen todas">Todas</button>' +
     ks.map(k => { const p = st.voices[k].part, on = !st.pmute[p]; return '<button type="button" class="pt-mx" data-mx="' + p + '" aria-pressed="' + on + '" style="--vc:' + PARTS[p].color + '" title="' + escH(vLabel(k)) + (on ? ': suena' : ': callada') + ' (doble toque: solo esta voz)">' + MIXSHORT[p] + '</button>'; }).join('');
