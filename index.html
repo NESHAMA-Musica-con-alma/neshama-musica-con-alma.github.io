@@ -864,7 +864,7 @@ table.adv{min-width:460px}
 <div class="sheet" id="sheet" hidden><div class="box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="partitura.js?v=1c0c72c4d0"></script>
+<script src="partitura.js?v=5056ee27c1"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -2352,7 +2352,7 @@ function renderSettings(){
         :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
       remBox('set-rem',!!NET.rem)+
       '<div class="rowx"><button class="btn ghost sm" type="button" id="renew-key">Cambiar mi código</button><button class="btn ghost sm danger-t" type="button" id="del-me">Borrar mi cuenta</button></div>'+
-      '<p class="small">'+esc(PRIV_TXT)+'</p></div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">'+esc(PRIV_TXT)+'</p></div>')
+      '<p class="small">No pedimos nombre real, correo ni teléfono, y tu código se guarda cifrado.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary><p>'+esc(PRIV_TXT)+'</p></details>'+'</div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">No pedimos nombre real, correo ni teléfono.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary><p>'+esc(PRIV_TXT)+'</p></details>'+'</div>')
    :'<div class="set"><h3>Conexión</h3><p>'+conn+'</p>'+(NET.owner?'<p>Para que el grupo aparezca en el ranking, compártelo desde el botón Compartir de esta página. Cada músico entra con su cuenta de Claude y necesita permiso para participar (no solo para ver).</p>':'')+'</div>');
   $('#ed-prof').onclick=()=>(NET.mode==='gas'&&!NET.registered)?openWelcome():openProfile(false);
   const lo=$('#logout');if(lo)lo.onclick=confirmLogout;
