@@ -19,7 +19,7 @@ Instagram: [@neshama.almaymusica](https://www.instagram.com/neshama.almaymusica/
 ## Créditos
 
 - Piano: Salamander Grand Piano V3 (Alexander Holm, CC BY 3.0).
-- Guitarras: banco FluidR3 (Frank Wen, licencia MIT).
+- Guitarras, coro «aah» y voz «uuh»: banco FluidR3 (Frank Wen, licencia MIT; versión en MP3 de gleitz/midi-js-soundfonts).
 - Letras: Schibsted Grotesk y Atkinson Hyperlegible (licencia OFL).
 - Partitura: abcjs (licencia MIT), jsPDF y svg2pdf.js (licencia MIT).
 
