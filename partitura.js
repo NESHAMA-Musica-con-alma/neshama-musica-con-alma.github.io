@@ -2,7 +2,7 @@
    Todo va dentro de esta función: solo deja fuera renderPartitura() y ptLeave(). ===== */
 (function(){
 "use strict";
-const PT_CSS="/* Partitura: de melodía a partitura */\n.pt [hidden]{display:none!important}\n.tabs .in{grid-template-columns:repeat(7,1fr)}\n@media (max-width:440px){.tab{font-size:11px;letter-spacing:-.02em;padding:7px 0}}\n@media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}\n.pt-lead{margin:-6px 0 14px;color:var(--muted)}\n.pt-in{margin-bottom:8px}\n.pt-in .btn{display:inline-flex;align-items:center;gap:8px;position:relative}\n.pt-in .btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}\n.pt-dot{width:11px;height:11px;border-radius:50%;background:#c2412b;box-shadow:0 0 0 2px rgba(255,255,255,.7)}\n.pt-hint{margin:6px 0 14px;font-size:14px;color:var(--muted)}\n.pt-live{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;display:grid;gap:10px}\n.pt-live label{display:flex;align-items:center;gap:8px;font-size:15px}\n.pt-live input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}\n.pt-now{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}\n.pt-now b{font:900 40px/1 var(--display);min-width:2.6em}\n.pt-clock{font:800 18px var(--display);color:var(--bad);font-variant-numeric:tabular-nums}\n.pt-trace{width:100%;height:96px;display:block;background:var(--ink-2);border:1px solid var(--line);border-radius:12px}\n.pt-st{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px;font-size:15px}\n.pt-bar{height:6px;border-radius:9px;background:var(--track);overflow:hidden}\n.pt-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .15s}\n.pt-paper{background:var(--paper);color:#2b2a22;border:1px solid var(--paper-line);border-radius:var(--r);padding:12px 12px 10px;box-shadow:0 14px 30px -22px rgba(43,42,34,.55)}\n.pt-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:1px solid var(--paper-line);padding-bottom:8px}\n.pt-paper input.pt-title{flex:1 1 200px;width:auto;font:800 19px var(--display);color:#2b2a22;background:transparent;border:0;border-bottom:1px dashed #cdbfa6;border-radius:0;padding:4px 0}\n.pt-meta{font-size:13.5px;color:#6e6858}\n.pt-sample{font-size:13.5px;color:#6e6858;margin:6px 0 0}\n.pt-score{min-height:170px;color:#2b2a22}\n.pt-score svg{display:block}\n.pt-score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-score .abcjs-note,.pt-score .abcjs-note *{cursor:ns-resize;touch-action:none}\n.pt-score.drag,.pt-score.drag *{cursor:grabbing!important}\n.pt-drag{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-130%);background:#2b2a22;color:#fff;font:800 15px var(--display,system-ui);padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}\n.pt-score .hl,.pt-score .hl *{fill:#BD6B26!important;stroke:#BD6B26}\n.pt-score .pl,.pt-score .pl *{fill:#616B38!important}\n.pt-empty{color:#6e6858;text-align:center;padding:36px 8px}\n.pt-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--paper-line);padding-top:10px}\n.pt-edit .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-edit p{flex-basis:100%;font-size:13.5px;color:#6e6858}\n.pt-play{margin:12px 0 18px}\n.pt-play audio{flex:1 1 220px;height:40px;max-width:100%}\n.pt-play small{color:var(--muted);font-size:13px}\n.pt .set label.pt-l{display:block;font-size:14px;color:var(--muted);margin-bottom:-4px}\n.pt .set .seg{margin:0}\n.pt-tempo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.pt-tempo input{width:4.6em;text-align:center;font:800 18px var(--display);color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-variant-numeric:tabular-nums}\n.pt-tempo .btn.sm{min-width:40px}\n.pt select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 10px}\n.pt-rollw{display:flex;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;overflow:hidden}\n.pt-keys{flex:none;display:block;cursor:pointer;border-right:1px solid #d8ccb8}\n.pt-roll{flex:1;min-width:0;overflow-x:auto}\n.pt-roll canvas{display:block;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-roll canvas.drag{cursor:grabbing!important}\n.pt-tap{width:100%;height:150px;border:0;border-radius:18px;background:var(--olive);color:#fff;font:900 26px var(--display);cursor:pointer;touch-action:manipulation}\n.pt-tap.on{background:var(--gold)}\n.pt .priv ul{margin:8px 0 0;padding-left:1.2em;font-size:14px;color:var(--muted)}\n.pt .priv li{margin:4px 0}\n.pt-head{align-items:center}\n.pt-ht{flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}\n.pt-dl{display:flex;flex-wrap:wrap;gap:6px}\n.pt-dl .btn{display:inline-flex;align-items:center;gap:6px}\n.pt-dl .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-cols{display:contents}\n.pt-libbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.pt-libbar .btn{display:inline-flex;align-items:center}\n.pt-n{margin-left:7px;min-width:20px;padding:0 6px;border-radius:999px;background:var(--line);font-size:12px;line-height:20px;text-align:center}\n.pt-n:empty{display:none}\n.pt-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}\n.pt-li{display:flex;align-items:stretch;gap:6px}\n.pt-lio{flex:1;min-width:0;text-align:left;display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}\n.pt-lio b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.pt-lio small{color:var(--muted);font-size:13px}\n.pt-li.on .pt-lio{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}\n.pt-lid{flex:none;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}\n.pt-lid.sure{color:#fff;background:#b3412e;border-color:#b3412e;padding:0 10px}\n.pt-empty2{color:var(--muted);font-size:14.5px}\n.pt-lbar{border:1.5px solid #cfd8b4;background:#f7f9ef;border-radius:12px;padding:10px;margin:10px 0 4px;display:grid;gap:8px}\n.pt-lbar textarea{width:100%;min-height:78px;font:inherit;font-size:16px;line-height:1.45;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb;border-radius:10px;padding:8px 10px;resize:vertical}\n.pt-lcount{font-size:13.5px;color:#4d5a24;font-weight:650;margin:0}\n.pt-lbar .pt-whelp b{color:#2b2a22}\n.pt-esyl{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:#6e6858;font-weight:700}\n.pt-esyl input{width:7.5em;min-height:36px;font:inherit;font-size:15px;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb;border-radius:8px;padding:4px 8px}\n.pt-score .abcjs-lyric{fill:#2b2a22}\n.pt-wbar{border:1.5px solid #e2c9a2;background:#fff8ec;border-radius:12px;padding:10px;margin:10px 0 4px;display:grid;gap:8px}\n.pt-wtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.pt-wtop b{display:inline-flex;align-items:center;font-size:15px}\n.pt-wpos{flex:1 1 auto;font-size:13.5px;color:#6e6858}\n.pt-wrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n.pt-wb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:40px;padding:4px 10px;border:1.5px solid #ddd0bb;border-radius:10px;background:#fffcf7;color:#2b2a22;font:inherit;font-size:15px;font-weight:650;cursor:pointer}\n.pt-wb[aria-pressed=true]{background:#2b2a22;color:#fffcf7;border-color:#2b2a22}\n.pt-wb:disabled{opacity:.4}\n.pt-wb span{font-size:13px}\n@media (max-width:700px){.pt-wb span{display:none}.pt-wb#pt-wrest,.pt-wb#pt-wback{font-size:13.5px}}\n.pt-wrow select{width:auto;min-height:40px;font-size:14px;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb}\n.pt-wkeys{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;--kw:34px;--kb:22px}\n.pt-kb{position:relative;display:flex;height:96px;width:calc(var(--n) * var(--kw))}\n.pt-kw{flex:none;width:var(--kw);height:96px;border:1px solid #b9ad97;border-radius:0 0 6px 6px;background:#fff;position:relative;padding:0;cursor:pointer}\n.pt-kw span{position:absolute;bottom:4px;left:0;right:0;font-size:10.5px;color:#6e6858;font-weight:700}\n.pt-kbk{position:absolute;top:0;width:var(--kb);height:58px;background:#2b2a22;border:0;border-radius:0 0 5px 5px;z-index:2;padding:0;cursor:pointer}\n.pt-kw.on{background:#f5d9b4!important}.pt-kbk.on{background:#2b2a22!important;outline:2px solid #BD6B26}\n.pt-whelp{font-size:13px;color:#6e6858;margin:0}\n@keyframes ptflash{0%{background:#f5d9b4}100%{background:transparent}}\n.pt-wpos.flash{animation:ptflash .9s ease-out;border-radius:6px}\n.pt-kw.in span{color:#2b2a22}\n.pt-wtess{display:flex;align-items:center;gap:7px;font-size:13px;color:#6e6858;margin:0}\n.pt-wtess i{flex:none;width:14px;height:14px;border-radius:3px;border:1.5px solid}\n.pt-paper.writing .pt-score{cursor:crosshair}\n.pt-paper.writing .pt-dock{display:none!important}\n.pt-efig{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%}\n.pt-efl{font-size:13.5px;color:#6e6858;font-weight:700;margin-right:2px}\n.pt-efig .pt-wb{min-height:38px}\n@media (max-width:700px){.pt-wpos{flex-basis:100%;order:3}.pt-wtop .btn{margin-left:auto}.pt-whelp{font-size:12.5px}}\n.pt-paper.writing .pt-score .abcjs-note{cursor:crosshair}\n.pt-link{border:0;background:none;color:var(--gold);font:inherit;font-weight:700;padding:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:underline}\n.pt-voices{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px}\n.pt-voices:empty{display:none}\n.pt-vc{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #ddd0bb;background:#fffcf7;color:#2b2a22;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:36px}\n.pt-vc i{width:11px;height:11px;border-radius:50%;background:var(--vc);flex:none}\n.pt-vc.on{border-color:var(--vc);box-shadow:inset 0 0 0 1.5px var(--vc);background:#fff}\n.pt-vc b{font-weight:800;color:#6e6858;margin-left:2px}\n.pt-vadd{border:1.5px dashed #c9b994;background:transparent;color:#7a5a2e;border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:36px}\n.pt-vadd:hover{background:#fff7ea}\n.pt-fmt{display:inline-flex;border:1.5px solid #ddd0bb;border-radius:999px;overflow:hidden;margin-left:auto}\n.pt-fmt button{border:0;background:#fffcf7;color:#6e6858;font:inherit;font-size:13px;font-weight:650;padding:6px 11px;cursor:pointer;min-height:34px}\n.pt-fmt button[aria-pressed=true]{background:#2b2a22;color:#fffcf7}\n@media (max-width:560px){.pt-fmt{margin-left:0}}\n.pt-play select.pt-pwho{width:auto;flex:0 1 auto;max-width:100%;min-height:40px}\n.pt-vset{display:grid;gap:8px}\n.pt-vh{font-weight:800;font-size:16px;margin:0}\n.pt-vset .seg{margin:0}\n@media (min-width:1100px){.pt-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.pt-paper{padding:16px 18px 12px}}\n.pt-score{position:relative}\n.pt-mhl{position:absolute;pointer-events:none;background:rgba(189,107,38,.13);border:2px solid rgba(189,107,38,.65);border-radius:6px;z-index:1}\n.pt-dock,.pt-wbar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 68px);z-index:4;box-shadow:0 -10px 24px -16px rgba(43,42,34,.5)}\n@media (min-width:1100px){.pt-dock,.pt-wbar{bottom:8px}}\n.pt-dock{display:grid!important;gap:7px;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;padding:9px 10px;margin-top:10px;max-height:48vh;overflow:auto}\n.pt-dock .pt-elab{font-size:13.5px;color:#6e6858;margin:0}\n.pt-drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n.pt-drow .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-mext{display:inline-flex;gap:4px}\n.pt-mall{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;color:#6e6858}\n.pt-mall input{width:18px;height:18px;accent-color:var(--gold)}\n.pt-wbar{max-height:62vh;overflow:auto;margin-top:10px}\n@media (max-width:700px){.pt-wbar .pt-wrow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}.pt-wbar .pt-wb{flex:none}.pt-wbar .pt-whelp,.pt-wbar .pt-wtess{display:none}.pt-kb,.pt-kw{height:72px}.pt-kbk{height:44px}.pt-wbar{gap:6px;padding:8px}.pt-dock{max-height:40vh;padding:7px 8px;gap:6px}.pt-drow,.pt-dock .pt-efig{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}.pt-drow>*,.pt-dock .pt-efig>*{flex:none}.pt-dock .pt-elab{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}\n@media (min-width:1100px){.pt-wbar{grid-template-columns:auto 1fr;column-gap:18px}.pt-wbar>*{grid-column:1/-1}.pt-wbar>.pt-wkeys{grid-column:1;grid-row:span 2;align-self:start}.pt-wbar>.pt-wtess,.pt-wbar>.pt-whelp{grid-column:2;align-self:start;margin:0}}\n.pt-pbtn{display:inline-flex;align-items:center;gap:6px}\n.pt-pbtn svg{flex:none}\n.pt-dock .pt-pwho{width:auto;min-height:36px;padding:4px 30px 4px 10px;font-size:14px;flex:none}\n.pt-dsep{width:1px;align-self:stretch;min-height:26px;background:var(--paper-line);margin:0 3px;flex:none}\n.pt-play{margin:10px 0 14px}\n.pt-mix{display:inline-flex;gap:4px;align-items:center;flex:none}\n.pt-mx{--vc:#6e6858;min-height:32px;min-width:34px;padding:3px 9px;border-radius:999px;border:1.5px solid var(--vc);background:#fffcf7;color:var(--vc);font:inherit;font-size:13px;font-weight:800;cursor:pointer;opacity:.6;text-decoration:line-through;text-decoration-thickness:1.5px;touch-action:manipulation}\n.pt-mx[aria-pressed=true]{background:var(--vc);color:#fff;opacity:1;text-decoration:none}\n.pt-mxall{--vc:#2b2a22;text-decoration:none;opacity:1;background:transparent;color:#2b2a22;border-color:#ddd0bb}\n.pt-mxall[aria-pressed=true]{background:#2b2a22;color:#fff;border-color:#2b2a22}\n.pt-wcur{position:absolute;width:3px;margin-left:-1px;border-radius:2px;background:var(--vc,#BD6B26);pointer-events:none;z-index:2;box-shadow:0 0 0 2px rgba(255,255,255,.7);animation:ptcur 1.1s ease-in-out infinite}\n.pt-wcur::before{content:'';position:absolute;top:-7px;left:-5px;border:6.5px solid transparent;border-top-color:var(--vc,#BD6B26)}\n@keyframes ptcur{50%{opacity:.45}}\n@media (prefers-reduced-motion:reduce){.pt-wcur{animation:none}}\n.pt-rob{display:none;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:650;color:#6b3b14;background:#fbeee0;border:1px solid #ecd2b4;border-radius:10px;padding:7px 10px}\n.pt-ro .pt-rob{display:flex}\n.pt-ro #pt-elab,.pt-ro #pt-nrow,.pt-ro #pt-mrow,.pt-ro #pt-efig,.pt-ro #pt-undo,.pt-ro #pt-wgo,.pt-ro #pt-lgo,.pt-ro .pt-dsep,.pt-ro #pt-share,.pt-ro #pt-vadd,.pt-ro #pt-wbar,.pt-ro #pt-lbar{display:none!important}\n.pt-ro #pt-setr{opacity:.5}\n.pt-ro .pt-vc b{display:none}\n.pt-ro .pt-title{border-bottom-color:transparent!important}\n#pt-lock[aria-pressed=true]{background:#fbeee0;border-color:#ecd2b4;color:#6b3b14}\n.pt-chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;margin:6px 0 14px;cursor:pointer}\n.pt-chk input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--gold)}\n@media (max-width:700px){.pt-ro .pt-rob{flex-wrap:wrap}}\n.pt-aw{display:grid;gap:2px}\n.pt-ah{margin:18px 0 2px;font-size:16px}\n.pt-arec{align-items:center;gap:8px}\n.pt-arec span{min-width:110px;font-weight:700}\n.pt-tog{--vc:#2b2a22;text-decoration:none;opacity:1;color:#2b2a22;border-color:#ddd0bb;background:transparent;font-weight:750}\n.pt-tog[aria-pressed=true]{background:#2b2a22;color:#fff;border-color:#2b2a22}\n.pt-aw select{width:auto;min-height:32px;padding:2px 28px 2px 8px;font-size:14px;margin:0 2px}\n";
+const PT_CSS="/* Partitura: de melodía a partitura */\n.pt [hidden]{display:none!important}\n.tabs .in{grid-template-columns:repeat(7,1fr)}\n@media (max-width:440px){.tab{font-size:11px;letter-spacing:-.02em;padding:7px 0}}\n@media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}\n.pt-lead{margin:-6px 0 14px;color:var(--muted)}\n.pt-in{margin-bottom:8px}\n.pt-in .btn{display:inline-flex;align-items:center;gap:8px;position:relative}\n.pt-in .btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}\n.pt-dot{width:11px;height:11px;border-radius:50%;background:#c2412b;box-shadow:0 0 0 2px rgba(255,255,255,.7)}\n.pt-hint{margin:6px 0 14px;font-size:14px;color:var(--muted)}\n.pt-live{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;display:grid;gap:10px}\n.pt-live label{display:flex;align-items:center;gap:8px;font-size:15px}\n.pt-live input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}\n.pt-now{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}\n.pt-now b{font:900 40px/1 var(--display);min-width:2.6em}\n.pt-clock{font:800 18px var(--display);color:var(--bad);font-variant-numeric:tabular-nums}\n.pt-trace{width:100%;height:96px;display:block;background:var(--ink-2);border:1px solid var(--line);border-radius:12px}\n.pt-st{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px;font-size:15px}\n.pt-bar{height:6px;border-radius:9px;background:var(--track);overflow:hidden}\n.pt-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .15s}\n.pt-paper{background:var(--paper);color:#2b2a22;border:1px solid var(--paper-line);border-radius:var(--r);padding:12px 12px 10px;box-shadow:0 14px 30px -22px rgba(43,42,34,.55)}\n.pt-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;border-bottom:1px solid var(--paper-line);padding-bottom:8px}\n.pt-paper input.pt-title{flex:1 1 200px;width:auto;font:800 19px var(--display);color:#2b2a22;background:transparent;border:0;border-bottom:1px dashed #cdbfa6;border-radius:0;padding:4px 0}\n.pt-meta{font-size:13.5px;color:#6e6858}\n.pt-sample{font-size:13.5px;color:#6e6858;margin:6px 0 0}\n.pt-score{min-height:170px;color:#2b2a22}\n.pt-score svg{display:block}\n.pt-score{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-score .abcjs-note,.pt-score .abcjs-note *{cursor:ns-resize;touch-action:none}\n.pt-score.drag,.pt-score.drag *{cursor:grabbing!important}\n.pt-drag{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-130%);background:#2b2a22;color:#fff;font:800 15px var(--display,system-ui);padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}\n.pt-score .hl,.pt-score .hl *{fill:#BD6B26!important;stroke:#BD6B26}\n.pt-score .pl,.pt-score .pl *{fill:#616B38!important}\n.pt-empty{color:#6e6858;text-align:center;padding:36px 8px}\n.pt-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--paper-line);padding-top:10px}\n.pt-edit .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-edit p{flex-basis:100%;font-size:13.5px;color:#6e6858}\n.pt-play{margin:12px 0 18px}\n.pt-play audio{flex:1 1 220px;height:40px;max-width:100%}\n.pt-play small{color:var(--muted);font-size:13px}\n.pt .set label.pt-l{display:block;font-size:14px;color:var(--muted);margin-bottom:-4px}\n.pt .set .seg{margin:0}\n.pt-tempo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.pt-tempo input{width:4.6em;text-align:center;font:800 18px var(--display);color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-variant-numeric:tabular-nums}\n.pt-tempo .btn.sm{min-width:40px}\n.pt select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 10px}\n.pt-rollw{display:flex;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;overflow:hidden}\n.pt-keys{flex:none;display:block;cursor:pointer;border-right:1px solid #d8ccb8}\n.pt-roll{flex:1;min-width:0;overflow-x:auto}\n.pt-roll canvas{display:block;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}\n.pt-roll canvas.drag{cursor:grabbing!important}\n.pt-tap{width:100%;height:150px;border:0;border-radius:18px;background:var(--olive);color:#fff;font:900 26px var(--display);cursor:pointer;touch-action:manipulation}\n.pt-tap.on{background:var(--gold)}\n.pt .priv ul{margin:8px 0 0;padding-left:1.2em;font-size:14px;color:var(--muted)}\n.pt .priv li{margin:4px 0}\n.pt-head{align-items:center}\n.pt-ht{flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}\n.pt-dl{display:flex;flex-wrap:wrap;gap:6px}\n.pt-dl .btn{display:inline-flex;align-items:center;gap:6px}\n.pt-dl .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-cols{display:contents}\n.pt-libbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.pt-libbar .btn{display:inline-flex;align-items:center}\n.pt-n{margin-left:7px;min-width:20px;padding:0 6px;border-radius:999px;background:var(--line);font-size:12px;line-height:20px;text-align:center}\n.pt-n:empty{display:none}\n.pt-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}\n.pt-li{display:flex;align-items:stretch;gap:6px}\n.pt-lio{flex:1;min-width:0;text-align:left;display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}\n.pt-lio b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.pt-lio small{color:var(--muted);font-size:13px}\n.pt-li.on .pt-lio{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}\n.pt-lid{flex:none;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}\n.pt-lid.sure{color:#fff;background:#b3412e;border-color:#b3412e;padding:0 10px}\n.pt-empty2{color:var(--muted);font-size:14.5px}\n.pt-lbar{border:1.5px solid #cfd8b4;background:#f7f9ef;border-radius:12px;padding:10px;margin:10px 0 4px;display:grid;gap:8px}\n.pt-lbar textarea{width:100%;min-height:78px;font:inherit;font-size:16px;line-height:1.45;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb;border-radius:10px;padding:8px 10px;resize:vertical}\n.pt-lcount{font-size:13.5px;color:#4d5a24;font-weight:650;margin:0}\n.pt-lbar .pt-whelp b{color:#2b2a22}\n.pt-esyl{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:#6e6858;font-weight:700}\n.pt-esyl input{width:7.5em;min-height:36px;font:inherit;font-size:15px;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb;border-radius:8px;padding:4px 8px}\n.pt-score .abcjs-lyric{fill:#2b2a22}\n.pt-wbar{border:1.5px solid #e2c9a2;background:#fff8ec;border-radius:12px;padding:10px;margin:10px 0 4px;display:grid;gap:8px}\n.pt-wtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}\n.pt-wtop b{display:inline-flex;align-items:center;font-size:15px}\n.pt-wpos{flex:1 1 auto;font-size:13.5px;color:#6e6858}\n.pt-wrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n.pt-wb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;min-height:40px;padding:4px 10px;border:1.5px solid #ddd0bb;border-radius:10px;background:#fffcf7;color:#2b2a22;font:inherit;font-size:15px;font-weight:650;cursor:pointer}\n.pt-wb[aria-pressed=true]{background:#2b2a22;color:#fffcf7;border-color:#2b2a22}\n.pt-wb:disabled{opacity:.4}\n.pt-wb span{font-size:13px}\n@media (max-width:700px){.pt-wb span{display:none}.pt-wb#pt-wrest,.pt-wb#pt-wback{font-size:13.5px}}\n.pt-wrow select{width:auto;min-height:40px;font-size:14px;color:#2b2a22;background:#fffcf7;border:1.5px solid #ddd0bb}\n.pt-wkeys{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;--kw:34px;--kb:22px}\n.pt-kb{position:relative;display:flex;height:96px;width:calc(var(--n) * var(--kw))}\n.pt-kw{flex:none;width:var(--kw);height:96px;border:1px solid #b9ad97;border-radius:0 0 6px 6px;background:#fff;position:relative;padding:0;cursor:pointer}\n.pt-kw span{position:absolute;bottom:4px;left:0;right:0;font-size:10.5px;color:#6e6858;font-weight:700}\n.pt-kbk{position:absolute;top:0;width:var(--kb);height:58px;background:#2b2a22;border:0;border-radius:0 0 5px 5px;z-index:2;padding:0;cursor:pointer}\n.pt-kw.on{background:#f5d9b4!important}.pt-kbk.on{background:#2b2a22!important;outline:2px solid #BD6B26}\n.pt-whelp{font-size:13px;color:#6e6858;margin:0}\n@keyframes ptflash{0%{background:#f5d9b4}100%{background:transparent}}\n.pt-wpos.flash{animation:ptflash .9s ease-out;border-radius:6px}\n.pt-kw.in span{color:#2b2a22}\n.pt-wtess{display:flex;align-items:center;gap:7px;font-size:13px;color:#6e6858;margin:0}\n.pt-wtess i{flex:none;width:14px;height:14px;border-radius:3px;border:1.5px solid}\n.pt-paper.writing .pt-score{cursor:crosshair}\n.pt-paper.writing .pt-dock{display:none!important}\n.pt-efig{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%}\n.pt-efl{font-size:13.5px;color:#6e6858;font-weight:700;margin-right:2px}\n.pt-efig .pt-wb{min-height:38px}\n@media (max-width:700px){.pt-wpos{flex-basis:100%;order:3}.pt-wtop .btn{margin-left:auto}.pt-whelp{font-size:12.5px}}\n.pt-paper.writing .pt-score .abcjs-note{cursor:crosshair}\n.pt-link{border:0;background:none;color:var(--gold);font:inherit;font-weight:700;padding:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:underline}\n.pt-voices{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 2px}\n.pt-voices:empty{display:none}\n.pt-vc{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #ddd0bb;background:#fffcf7;color:#2b2a22;border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:36px}\n.pt-vc i{width:11px;height:11px;border-radius:50%;background:var(--vc);flex:none}\n.pt-vc.on{border-color:var(--vc);box-shadow:inset 0 0 0 1.5px var(--vc);background:#fff}\n.pt-vc b{font-weight:800;color:#6e6858;margin-left:2px}\n.pt-vadd{border:1.5px dashed #c9b994;background:transparent;color:#7a5a2e;border-radius:999px;padding:6px 13px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;min-height:36px}\n.pt-vadd:hover{background:#fff7ea}\n.pt-fmt{display:inline-flex;border:1.5px solid #ddd0bb;border-radius:999px;overflow:hidden;margin-left:auto}\n.pt-fmt button{border:0;background:#fffcf7;color:#6e6858;font:inherit;font-size:13px;font-weight:650;padding:6px 11px;cursor:pointer;min-height:34px}\n.pt-fmt button[aria-pressed=true]{background:#2b2a22;color:#fffcf7}\n@media (max-width:560px){.pt-fmt{margin-left:0}}\n.pt-play select.pt-pwho{width:auto;flex:0 1 auto;max-width:100%;min-height:40px}\n.pt-vset{display:grid;gap:8px}\n.pt-vh{font-weight:800;font-size:16px;margin:0}\n.pt-vset .seg{margin:0}\n@media (min-width:1100px){.pt-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.pt-paper{padding:16px 18px 12px}}\n.pt-score{position:relative}\n.pt-mhl{position:absolute;pointer-events:none;background:rgba(189,107,38,.13);border:2px solid rgba(189,107,38,.65);border-radius:6px;z-index:1}\n.pt-dock,.pt-wbar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 68px);z-index:4;box-shadow:0 -10px 24px -16px rgba(43,42,34,.5)}\n@media (min-width:1100px){.pt-dock,.pt-wbar{bottom:8px}}\n.pt-dock{display:grid!important;gap:7px;background:var(--paper);border:1px solid var(--paper-line);border-radius:12px;padding:9px 10px;margin-top:10px;max-height:48vh;overflow:auto}\n.pt-dock .pt-elab{font-size:13.5px;color:#6e6858;margin:0}\n.pt-drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n.pt-drow .btn.ghost{color:#2b2a22;border-color:#ddd0bb;background:#fffcf7}\n.pt-mext{display:inline-flex;gap:4px}\n.pt-mall{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;color:#6e6858}\n.pt-mall input{width:18px;height:18px;accent-color:var(--gold)}\n.pt-wbar{max-height:62vh;overflow:auto;margin-top:10px}\n@media (max-width:700px){.pt-wbar .pt-wrow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}.pt-wbar .pt-wb{flex:none}.pt-wbar .pt-whelp,.pt-wbar .pt-wtess{display:none}.pt-kb,.pt-kw{height:72px}.pt-kbk{height:44px}.pt-wbar{gap:6px;padding:8px}.pt-dock{max-height:40vh;padding:7px 8px;gap:6px}.pt-drow,.pt-dock .pt-efig{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}.pt-drow>*,.pt-dock .pt-efig>*{flex:none}.pt-dock .pt-elab{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}\n@media (min-width:1100px){.pt-wbar{grid-template-columns:auto 1fr;column-gap:18px}.pt-wbar>*{grid-column:1/-1}.pt-wbar>.pt-wkeys{grid-column:1;grid-row:span 2;align-self:start}.pt-wbar>.pt-wtess,.pt-wbar>.pt-whelp{grid-column:2;align-self:start;margin:0}}\n.pt-pbtn{display:inline-flex;align-items:center;gap:6px}\n.pt-pbtn svg{flex:none}\n.pt-dock .pt-pwho{width:auto;min-height:36px;padding:4px 30px 4px 10px;font-size:14px;flex:none}\n.pt-dsep{width:1px;align-self:stretch;min-height:26px;background:var(--paper-line);margin:0 3px;flex:none}\n.pt-play{margin:10px 0 14px}\n.pt-mix{display:inline-flex;gap:4px;align-items:center;flex:none}\n.pt-mx{--vc:#6e6858;min-height:32px;min-width:34px;padding:3px 9px;border-radius:999px;border:1.5px solid var(--vc);background:#fffcf7;color:var(--vc);font:inherit;font-size:13px;font-weight:800;cursor:pointer;opacity:.6;text-decoration:line-through;text-decoration-thickness:1.5px;touch-action:manipulation}\n.pt-mx[aria-pressed=true]{background:var(--vc);color:#fff;opacity:1;text-decoration:none}\n.pt-mxall{--vc:#2b2a22;text-decoration:none;opacity:1;background:transparent;color:#2b2a22;border-color:#ddd0bb}\n.pt-mxall[aria-pressed=true]{background:#2b2a22;color:#fff;border-color:#2b2a22}\n.pt-wcur{position:absolute;width:3px;margin-left:-1px;border-radius:2px;background:var(--vc,#BD6B26);pointer-events:none;z-index:2;box-shadow:0 0 0 2px rgba(255,255,255,.7);animation:ptcur 1.1s ease-in-out infinite}\n.pt-wcur::before{content:'';position:absolute;top:-7px;left:-5px;border:6.5px solid transparent;border-top-color:var(--vc,#BD6B26)}\n@keyframes ptcur{50%{opacity:.45}}\n@media (prefers-reduced-motion:reduce){.pt-wcur{animation:none}}\n.pt-rob{display:none;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:650;color:#6b3b14;background:#fbeee0;border:1px solid #ecd2b4;border-radius:10px;padding:7px 10px}\n.pt-ro .pt-rob{display:flex}\n.pt-ro #pt-elab,.pt-ro #pt-nrow,.pt-ro #pt-mrow,.pt-ro #pt-efig,.pt-ro #pt-undo,.pt-ro #pt-wgo,.pt-ro #pt-lgo,.pt-ro .pt-dsep,.pt-ro #pt-share,.pt-ro #pt-vadd,.pt-ro #pt-wbar,.pt-ro #pt-lbar{display:none!important}\n.pt-ro #pt-setr{opacity:.5}\n.pt-ro .pt-vc b{display:none}\n.pt-ro .pt-title{border-bottom-color:transparent!important}\n#pt-lock[aria-pressed=true]{background:#fbeee0;border-color:#ecd2b4;color:#6b3b14}\n.pt-chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;margin:6px 0 14px;cursor:pointer}\n.pt-chk input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--gold)}\n@media (max-width:700px){.pt-ro .pt-rob{flex-wrap:wrap}}\n.pt-aw{display:grid;gap:2px}\n.pt-ah{margin:18px 0 2px;font-size:16px}\n.pt-arec{align-items:center;gap:8px}\n.pt-arec span{min-width:110px;font-weight:700}\n.pt-tog{--vc:#2b2a22;text-decoration:none;opacity:1;color:#2b2a22;border-color:#ddd0bb;background:transparent;font-weight:750}\n.pt-tog[aria-pressed=true]{background:#2b2a22;color:#fff;border-color:#2b2a22}\n.pt-aw select{width:auto;min-height:32px;padding:2px 28px 2px 8px;font-size:14px;margin:0 2px}\n.pt-paper.chording .pt-dock{display:none!important}\n.pt-ccur{width:2px;border-radius:1px;box-shadow:0 0 0 2px rgba(255,255,255,.8)}\n.pt-cbar .pt-wb[aria-pressed=true]{background:#2b2a22;color:#fff;border-color:#2b2a22}\n.pt-cnota{display:inline-flex;margin-left:auto;flex:none}.pt-cnota button{flex:none;padding:6px 10px;font-size:13px}\n.pt-ro #pt-cgo{display:none!important}\n#pt-score .abcjs-chord{font-weight:700;fill:#6b3b14}\n@media (max-width:700px){.pt-wbar .pt-wtop{flex-wrap:wrap}.pt-wbar .pt-wtop .pt-wpos{order:9;flex:1 1 100%;white-space:normal;font-size:13px}}\n";
 try{const s=document.createElement('style');s.id='pt-css';s.textContent=PT_CSS;document.head.appendChild(s);}catch(e){}
 /* Motor: audio -> notas -> partitura (ABC, MusicXML, MIDI). Sin dependencias. */
 const Engine = (() => {
@@ -226,7 +226,7 @@ const Engine = (() => {
     if (fifths > 0) SHARPS.slice(0, fifths).forEach(l => sig[l] = 1); else FLATS.slice(0, -fifths).forEach(l => sig[l] = -1);
     const majName = tn, minPc = (T + 9) % 12, mL = LET[(L0 + 5) % 7], mAlt = norm(minPc - NAT[mL]);
     const minName = mL + (mAlt > 0 ? '#' : mAlt < 0 ? 'b' : '');
-    return { fifths, minor, map, sig, abc: minor ? minName + 'm' : majName, name: minor ? minName : majName };
+    return { fifths, minor, map, sig, abc: minor ? minName + 'm' : majName, name: minor ? minName : majName, tonic: minor ? minPc : T };
   }
   function spell(midi, ki) {
     const s = ki.map[((midi % 12) + 12) % 12], nat = midi - s.alter;
@@ -279,14 +279,16 @@ const Engine = (() => {
     }
     return ev;
   }
-  function measuresOf(ev, bounds, mt, ki) {
-    const out = [];
+  function measuresOf(ev, bounds, mt, ki, cuts) {
+    const out = []; cuts = cuts || [];
+    /* Tramos [a, z) partidos donde haya un acorde: así el acorde cae al principio de una nota o de un silencio */
+    const segs = (a, z) => { const r = [a]; for (const c of cuts) if (c > a && c < z) r.push(c); r.push(z); return r; };
     for (let k = 0; k < bounds.length - 1; k++) {
       const mb = bounds[k], me = bounds[k + 1], shift = mt.len - (me - mb), items = [];
       const acc = {};
       const add = (start, len, x, tieStop, tieStart) => {
         decompose(start - mb + shift, len, mt).forEach((d, i, arr) => {
-          const it = { dur: d, rest: !x, beatEnd: (start - mb + shift + d) % mt.beat === 0 };
+          const it = { dur: d, rest: !x, beatEnd: (start - mb + shift + d) % mt.beat === 0, pos: start };
           if (x) {
             const sp = spell(x.midi, ki), keyk = sp.letter + sp.octave;
             const curA = keyk in acc ? acc[keyk] : ki.sig[sp.letter];
@@ -300,13 +302,14 @@ const Engine = (() => {
       for (const x of ev) {
         if (x.e <= mb || x.s >= me) continue;
         const a = Math.max(x.s, mb), z = Math.min(x.e, me);
-        if (a > pos) add(pos, a - pos, null);
-        add(a, z - a, x, x.s < mb, x.e > me);
+        if (a > pos) { const sg = segs(pos, a); for (let i = 0; i < sg.length - 1; i++) add(sg[i], sg[i + 1] - sg[i], null); }
+        const sg = segs(a, z);
+        for (let i = 0; i < sg.length - 1; i++) add(sg[i], sg[i + 1] - sg[i], x, i > 0 || x.s < mb, i < sg.length - 2 || x.e > me);
         pos = z;
       }
-      if (pos < me) add(pos, me - pos, null);
-      const empty = items.every(i => i.rest);
-      out.push({ items: empty && me - mb === mt.len ? [{ rest: true, dur: mt.len, full: true }] : items, len: me - mb, pickup: false });
+      if (pos < me) { const sg = segs(pos, me); for (let i = 0; i < sg.length - 1; i++) add(sg[i], sg[i + 1] - sg[i], null); }
+      const empty = items.every(i => i.rest) && !cuts.some(c => c > mb && c < me);
+      out.push({ items: empty && me - mb === mt.len ? [{ rest: true, dur: mt.len, full: true, pos: mb }] : items, len: me - mb, pickup: false });
     }
     return out;
   }
@@ -338,7 +341,11 @@ const Engine = (() => {
     if (!allEv.length) { res.key = emptyKey(); res.clef = emptyClef; res.voices = sets.map(() => ({ events: [], measures: [], clef: emptyClef })); return res; }
     const ki = o.key === 'auto' || o.key == null ? (() => { const k = detectKey(allEv); return keyInfo(k.fifths, k.minor); })() : keyInfo(+o.key, false);
     res.key = ki;
-    const total = Math.max(...allEv.map(x => x.e), o.minEnd || 0);
+    /* Acordes: guardados en segundos como las notas; aquí pasan a semicorcheas (uno por posición) */
+    const chm = new Map();
+    (o.chords || []).forEach((c, i) => { const pos = Math.round((c.t - origin) / s16); if (pos >= 0 && isFinite(pos)) chm.set(pos, { pos, r: c.r, q: c.q || '', f: c.f || 0, i }); });
+    res.chords = [...chm.values()].sort((a, b) => a.pos - b.pos); res.chordK = o.chordK || 0;
+    const total = Math.max(...allEv.map(x => x.e), o.minEnd || 0, ...res.chords.map(c => c.pos + 1));
     const bounds = [0]; let b = o.pickup > 0 ? o.pickup : mt.len; bounds.push(b);
     while (b < total) { b += mt.len; bounds.push(b); }
     res.bounds = bounds;
@@ -346,7 +353,7 @@ const Engine = (() => {
       const med = median(ev.map(x => x.midi));
       const want = o.clefs && o.clefs[k];
       const clef = want && want !== 'auto' ? want : o.clef === 'auto' || !o.clef ? (med < 57 ? 'bass' : 'treble') : o.clef;
-      const ms = measuresOf(ev, bounds, mt, ki);
+      const ms = measuresOf(ev, bounds, mt, ki, k === res.chordK ? res.chords.map(c => c.pos) : null);
       if (o.pickup > 0 && ms.length) ms[0].pickup = true;
       ev.forEach(x => { x.v = k; });
       return { events: ev, measures: ms, clef };
@@ -373,13 +380,15 @@ const Engine = (() => {
   }
   const wLine = ws => { while (ws.length && ws[ws.length - 1] === '*') ws.pop(); return ws.some(w => w !== '*' && w !== '_') ? 'w: ' + ws.join(' ') + '\n' : ''; };
   /* Varias voces: lay = { per: compases por línea, fmt: '4' | 'coro', parts: [{ part, name, abbr }] } */
-  function voiceItems(ms, octUp, map, outRef, lm) {
+  const chQ = t => '"' + String(t).replace(/["\\]/g, '') + '"';
+  function voiceItems(ms, octUp, map, outRef, lm, cht) {
     const ws = []; outRef.w = ws;
     const accS = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
     let abc = outRef.s;
     ms.forEach((m, k) => {
       for (const it of m.items) {
         const st0 = abc.length;
+        if (cht && it.pos != null && cht.has(it.pos)) abc += chQ(cht.get(it.pos));
         if (it.rest) abc += it.full ? 'Z' : 'z' + (it.dur > 1 ? it.dur : '');
         else {
           abc += (it.showAcc ? accS[it.alter] : '') + abcPitch(octUp ? Object.assign({}, it, { octave: it.octave + 1 }) : it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
@@ -427,7 +436,7 @@ const Engine = (() => {
       for (const x of ordered) {
         const ms = x.v.measures.slice(a, a + per).map((m, i) => Object.assign({}, m, { last: a + i === nM - 1 }));
         const ref = { s: abc + `[V:${x.k + 1}] ` };
-        voiceItems(ms, x.clef === 'treble-8', map, ref, showL.has(x.k) ? lyr[x.k] : null);
+        voiceItems(ms, x.clef === 'treble-8', map, ref, showL.has(x.k) ? lyr[x.k] : null, x.k === sc.chordK ? sc.chordTxt : null);
         abc = ref.s + '\n' + (showL.has(x.k) ? wLine(ref.w) : '');
       }
     }
@@ -442,11 +451,12 @@ const Engine = (() => {
     const accS = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
     const q = sc.mt.beat === 6 ? '3/8' : '1/4';
     let abc = `X:1\nT:${(sc.title || ' ').replace(/[\n\r%]/g, ' ')}\nM:${sc.meter}\nL:1/16\nQ:${q}=${Math.round(sc.bpm)}\nK:${sc.key.abc}${sc.clef === 'bass' ? ' clef=bass' : ''}\n`;
-    const map = [];
+    const map = [], cht = lk === (sc.chordK || 0) ? sc.chordTxt : null;
     if (!sc.measures.length) return { abc: abc + 'x' + sc.mt.len + '|]', map };
     sc.measures.forEach((m, k) => {
       for (const it of m.items) {
         const st = abc.length;
+        if (cht && it.pos != null && cht.has(it.pos)) abc += chQ(cht.get(it.pos));
         if (it.rest) abc += it.full && sc.mt.len === 16 ? 'z16' : it.full ? 'x' + it.dur : 'z' + (it.dur > 1 ? it.dur : '');
         else {
           abc += (it.showAcc ? accS[it.alter] : '') + abcPitch(it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
@@ -487,6 +497,8 @@ const Engine = (() => {
         if (pi === 0) x += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit>${sc.mt.beat === 6 ? '<beat-unit-dot/>' : ''}<per-minute>${Math.round(sc.bpm)}</per-minute></metronome></direction-type><sound tempo="${+qb.toFixed(2)}"/></direction>\n`;
       }
       for (const it of m.items) {
+        const hx = sc.chordXML && it.pos != null && pt.k === (sc.chordK || 0) ? sc.chordXML.get(it.pos) : null;
+        if (hx) x += `<harmony><root><root-step>${hx.step}</root-step>${hx.alter ? `<root-alter>${hx.alter}</root-alter>` : ''}</root><kind text="${esc(hx.text)}">${hx.kind}</kind></harmony>\n`;
         if (it.rest) {
           x += it.full ? `<note><rest measure="yes"/><duration>${it.dur}</duration><voice>1</voice></note>\n` : `<note><rest/><duration>${it.dur}</duration><voice>1</voice><type>${TYPE[it.dur][0]}</type>${TYPE[it.dur][1] ? '<dot/>' : ''}</note>\n`;
           continue;
@@ -605,7 +617,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch (e) { 
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(document.featurePolicy && document.featurePolicy.allowsFeature('microphone')));
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
-const st = { aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
+const st = { pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
 const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
 const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
@@ -689,12 +701,12 @@ function makeCopy() {
   say('Copia guardada en «Mis partituras»: esta sí la puedes cambiar.');
 }
 function ownScore() { if (st.demo) { st.demo = false; const sp = q('#pt-sample'); if (sp) sp.hidden = true; } }
-function pushUndo() { ownScore(); st.undo.push(JSON.stringify(st.voices.map(v => ({ n: v.notes, w: v.wpos })))); if (st.undo.length > 80) st.undo.shift(); }
-function popUndo() { const a = JSON.parse(st.undo.pop()); if (a.length === st.voices.length) a.forEach((x, k) => { st.voices[k].notes = x.n; st.voices[k].wpos = x.w; }); }
+function pushUndo() { ownScore(); st.undo.push(JSON.stringify({ v: st.voices.map(v => ({ n: v.notes, w: v.wpos })), ch: st.chords || [] })); if (st.undo.length > 80) st.undo.shift(); }
+function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ? u : u.v; if (a.length === st.voices.length) a.forEach((x, k) => { st.voices[k].notes = x.n; st.voices[k].wpos = x.w; }); if (!Array.isArray(u)) st.chords = u.ch || []; }
 /* Escribir a mano: figura elegida (en semicorcheas), puntillo y alteración para la próxima nota */
 const wst = { on: false, fig: 4, dot: false, acc: null };
 const hasHand = () => st.voices.some(v => v.notes.some(n => n.hand && !n.deleted));
-const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd })); } catch (e) {} };
 const say = t => { try { if (typeof toast === 'function') { toast(t); return; } } catch (e) {} };
 const nm = m => { try { if (typeof nName === 'function') return nName(m); } catch (e) {} return E.midiName(m); };
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -718,6 +730,11 @@ function figSVG(d) {
 }
 const FOLDER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 const GRP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 13.6c2.8.1 5 2 5 5"/></svg>';
+const CHI = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V8l7-4 7 4v12"/><path d="M9 20v-6h6v6"/></svg>';
+const QLIST = [['', 'Mayor', 'Acorde mayor'], ['m', 'm', 'Menor'], ['7', '7', 'Séptima'], ['m7', 'm7', 'Menor séptima'], ['maj7', 'maj7', 'Séptima mayor'], ['sus4', 'sus4', 'Cuarta suspendida'], ['sus2', 'sus2', 'Segunda suspendida'], ['6', '6', 'Sexta'], ['m6', 'm6', 'Menor sexta'], ['9', '9', 'Novena'], ['add9', 'add9', 'Novena añadida'], ['dim', 'dim', 'Disminuido'], ['aug', 'aug', 'Aumentado'], ['m7b5', 'm7♭5', 'Semidisminuido']];
+const QSUF = { '': '', m: 'm', 7: '7', m7: 'm7', maj7: 'maj7', sus4: 'sus4', sus2: 'sus2', 6: '6', m6: 'm6', 9: '9', add9: 'add9', dim: 'dim', aug: 'aug', m7b5: 'm7♭5' };
+const QIV = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 9: [0, 4, 7, 10, 14], add9: [0, 4, 7, 14], dim: [0, 3, 6], aug: [0, 4, 8], m7b5: [0, 3, 6, 10] };
+const QXML = { '': 'major', m: 'minor', 7: 'dominant', m7: 'minor-seventh', maj7: 'major-seventh', sus4: 'suspended-fourth', sus2: 'suspended-second', 6: 'major-sixth', m6: 'minor-sixth', 9: 'dominant-ninth', add9: 'major', dim: 'diminished', aug: 'augmented', m7b5: 'half-diminished' };
 const LYR = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M4 6h10M4 11h10M4 16h6"/><path d="M18 5v10.5a2.5 2.5 0 1 1-2-2.45"/></svg>';
 const KEYN = { '-6': 'Gb', '-5': 'Db', '-4': 'Ab', '-3': 'Eb', '-2': 'Bb', '-1': 'F', 0: 'C', 1: 'G', 2: 'D', 3: 'A', 4: 'E', 5: 'B' };
 const PLAYI = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>', STOPI = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
@@ -784,8 +801,16 @@ function markup() {
         '<label class="pt-mall"><input type="checkbox" id="pt-mallv"> Todas las voces</label>' +
       '</div>' +
       '<div class="pt-drow pt-dbase"><button class="btn sm pt-pbtn" type="button" id="pt-play">' + PLAYI + '<span>Escuchar</span></button><span class="pt-mix" id="pt-pmix" role="group" aria-label="Qué voces suenan" hidden></span><button class="btn ghost sm" type="button" id="pt-snd" title="Cambiar el instrumento">Suena: </button>' +
-        '<button type="button" class="pt-mx pt-tog" id="pt-cnt" aria-pressed="false" title="Un compás de metrónomo antes de empezar">Cuenta</button><button type="button" class="pt-mx pt-tog" id="pt-met" aria-pressed="false" title="Clic en cada pulso mientras suena">Metrónomo</button><span class="pt-dsep" aria-hidden="true"></span>' +
-        '<button class="btn ghost sm" type="button" id="pt-undo" disabled>Deshacer</button><button class="btn ghost sm" type="button" id="pt-wgo">' + PEN + 'Escribir notas</button><button class="btn ghost sm" type="button" id="pt-lgo">' + LYR + 'Letra</button></div>' +
+        '<button type="button" class="pt-mx pt-tog" id="pt-cnt" aria-pressed="false" title="Un compás de metrónomo antes de empezar">Cuenta</button><button type="button" class="pt-mx pt-tog" id="pt-met" aria-pressed="false" title="Clic en cada pulso mientras suena">Metrónomo</button><button type="button" class="pt-mx pt-tog" id="pt-chd" aria-pressed="false" title="Que suenen los acordes al escuchar" hidden>Acordes</button><span class="pt-dsep" aria-hidden="true"></span>' +
+        '<button class="btn ghost sm" type="button" id="pt-undo" disabled>Deshacer</button><button class="btn ghost sm" type="button" id="pt-wgo">' + PEN + 'Escribir notas</button><button class="btn ghost sm" type="button" id="pt-lgo">' + LYR + 'Letra</button><button class="btn ghost sm" type="button" id="pt-cgo">' + CHI + 'Acordes</button></div>' +
+    '</div>' +
+    '<div class="pt-wbar pt-cbar" id="pt-cbar" hidden>' +
+      '<div class="pt-wrow pt-wtop"><b class="pt-wt">' + CHI + 'Acordes</b><span class="pt-wpos" id="pt-cpos"></span><span class="pt-wgrow"></span><button class="btn ghost sm pt-pbtn" type="button" id="pt-cplay">' + PLAYI + '<span>Escuchar</span></button><button class="btn sm" type="button" id="pt-cdone">Listo</button></div>' +
+      '<div class="pt-wrow" id="pt-croot" role="group" aria-label="Nota del acorde"></div>' +
+      '<div class="pt-wrow" id="pt-cq" role="group" aria-label="Tipo de acorde">' + QLIST.map(([q, t, a]) => '<button type="button" class="pt-wb" data-cq="' + q + '" title="' + a + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="pt-wrow"><button type="button" class="pt-wb" id="pt-cprev" aria-label="Tiempo anterior">←<span> Anterior</span></button><button type="button" class="pt-wb" id="pt-cnext" aria-label="Tiempo siguiente"><span>Siguiente </span>→</button><button type="button" class="pt-wb" id="pt-cdel">Quitar acorde</button><button type="button" class="pt-wb" id="pt-csug">✨ Sugerir acordes</button>' +
+        '<span class="seg pt-cnota" role="group" aria-label="Nombre de los acordes"><button type="button" data-cn="es">Solm</button><button type="button" data-cn="en">Gm</button></span></div>' +
+      '<p class="pt-whelp">Toca la partitura encima de la nota donde va el acorde (en una nota larga, más a la derecha para los tiempos siguientes) y elige la nota y el tipo. «Sugerir acordes» los pone todos a partir de las voces; luego cambia los que no te gusten.</p>' +
     '</div>' +
     '<div class="pt-wbar" id="pt-wbar" hidden>' +
       '<div class="pt-wtop"><b>' + PEN + 'Escribir a mano</b><span class="pt-wpos" id="pt-wpos"></span><button class="btn ghost sm" type="button" id="pt-wend" hidden>Ir al final</button><button class="btn ghost sm pt-pbtn" type="button" id="pt-wplay">' + PLAYI + '<span>Escuchar</span></button><button class="btn sm" type="button" id="pt-wdone">Listo</button></div>' +
@@ -874,7 +899,7 @@ async function runAnalysis(x, info) {
   Object.assign(v, { notes: r.notes, track: r.track, duration: r.duration, audioURL: URL.createObjectURL(E.wav(x, SR)), src: info.demo ? 'demo' : info.src === 'file' ? 'file' : 'rec' });
   if (st.svT) saveNow();
   st.voices = [v]; st.cur = 0; st.pmute = {};
-  Object.assign(st, { sel: null, undo: [], pickup: 0, demo: !!info.demo, lid: null, sid: null, mine: false, lock: false, lockBy: null });
+  Object.assign(st, { sel: null, undo: [], pickup: 0, demo: !!info.demo, lid: null, sid: null, mine: false, lock: false, lockBy: null, chords: [] });
   if (info.anchor) {
     st.anchor = info.anchor; if (info.bpm) st.bpm = info.bpm;
     if (info.anchor.downbeat != null && st.notes.length) {
@@ -930,13 +955,14 @@ function paintAudio() {
 }
 
 /* ---------- partitura ---------- */
-const opts = () => ({ bpm: st.bpm, meter: st.meter, grid: st.grid, pickup: st.pickup, anchor: st.anchor, transpose: st.transpose, key: st.key, clef: st.clef, title: st.title, minEnd: Math.max(0, ...st.voices.map(v => v.wpos || 0)) });
+const opts = () => ({ bpm: st.bpm, meter: st.meter, grid: st.grid, pickup: st.pickup, anchor: st.anchor, transpose: st.transpose, key: st.key, clef: st.clef, title: st.title, minEnd: Math.max(0, ...st.voices.map(v => v.wpos || 0)), chords: st.chords || [], chordK: chordVoice() });
 function render() {
   const multi = isMulti() || (wst.on && st.voices.length > 1), sc = E.buildMulti(st.voices.map(v => v.notes), opts());
   /* Con varias voces la rejilla queda fija en el primer compás, para que todas sigan alineadas */
   if (multi && !st.anchor.fixed && sc.events.length) st.anchor = { downbeat: sc.origin + sc.pickup * sc.s16, fixed: true };
   const el = q('#pt-score'), w = el.clientWidth; st.w = w;
   let lay = multi ? { per: w < 520 ? 2 : w < 900 ? 3 : 5, fmt: st.fmt, parts: partsLay(), keep: wst.on ? st.cur : -1 } : null;
+  chordTexts(sc);
   const lyr = lyrAll(sc); let built = E.toABC(sc, lay, lyr);
   Object.assign(st, { sc, abc: built.abc, map: built.map, lay, lyr }); st.byChar = new Map();
   if (!sc.events.length && !wst.on) el.innerHTML = '<p class="pt-empty">Aquí aparecerá la partitura.</p>';
@@ -960,6 +986,8 @@ function render() {
   markSel(); drawRoll(); q('#pt-undo').disabled = !st.undo.length;
   const cw = q('#pt-clefw'); if (cw) cw.hidden = multi;
   paintVoices(); paintLyr(); paintRO(); saveDoc(); paintCur();
+  const ct = q('#pt-chd'); if (ct) ct.hidden = !(sc.chords && sc.chords.length);
+  if (st.chm) paintCbar();
 }
 /* Cuánto se sale el dibujo por la derecha (1 = cabe justo) */
 function svgOver(el) {
@@ -1004,8 +1032,8 @@ const tlOf = k => (st.tl && st.tl[k]) || null;
 function paintCur() {
   const box = q('#pt-score'); if (!box) return;
   qq('.pt-wcur', box).forEach(e => e.remove());
-  if (!wst.on || !st.sc) return;
-  const k = st.cur, P = wst.ins && wst.ins.k === k ? wst.ins.pos : wPos(k), tl = tlOf(k);
+  if (!(wst.on || st.chm) || !st.sc) return;
+  const chm = !wst.on && st.chm, k = chm ? st.sc.chordK : st.cur, P = chm ? st.cpos : wst.ins && wst.ins.k === k ? wst.ins.pos : wPos(k), tl = tlOf(k);
   let x = null, ref = null;
   if (tl && tl.length) {
     const i = tl.findIndex(it => it.s <= P && P < it.e);
@@ -1024,7 +1052,7 @@ function paintCur() {
   qq('#pt-score .abcjs-staff').forEach(g => { const r = g.getBoundingClientRect(), d = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (d < bd) { bd = d; sg = r; } });
   if (!sg) return;
   const br = box.getBoundingClientRect(), d = document.createElement('div');
-  d.className = 'pt-wcur'; d.style.setProperty('--vc', PARTS[st.voices[k].part].color);
+  d.className = 'pt-wcur' + (chm ? ' pt-ccur' : ''); d.style.setProperty('--vc', chm ? '#2b2a22' : PARTS[st.voices[k].part].color);
   d.style.cssText += ';left:' + (x - br.left + box.scrollLeft) + 'px;top:' + (sg.top - br.top + box.scrollTop - 12) + 'px;height:' + (sg.height + 24) + 'px';
   box.appendChild(d);
 }
@@ -1132,7 +1160,7 @@ function rippleDelete(n) {
   n.deleted = true; st.sel = null;
 }
 function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { if (wst.ins) { const ow = wst.ins.ow; wst.ins = insFor(k, wst.ins.start); wst.ins.ow = ow; st.sel = ow ? null : wst.ins.id; } else st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } }
-function onNoteClick(el) { if (wst.on || Date.now() - (st.mJust || 0) < 400) return;
+function onNoteClick(el) { if (wst.on || st.chm || Date.now() - (st.mJust || 0) < 400) return;
   if (isRO()) { const c = el && el.startChar, m = c == null ? null : st.map.find(e => c < e.end && c + 1 > e.start), n = m && st.notes.find(x => x.id === m.id); if (n) beep(n.midi, 0.4); return; } const c = el && el.startChar, z = el && el.endChar > c ? el.endChar : c + 1, m = c == null ? null : st.map.find(e => c < e.end && z > e.start); if (m) setCur(voiceOf(m.id)); st.sel = m ? m.id : null; markSel(); drawRoll(); }
 const unitSec = () => 60 / st.bpm / E.METERS[st.meter].beat * st.grid;
 const ED = {
@@ -1156,6 +1184,188 @@ function editFig(d) {
   pushUndo(); if (!setDur(n, nd)) { st.undo.pop(); return; }
   render(); beep(n.midi, Math.min(0.9, nd * s16Now()));
 }
+
+/* ---------- acordes ---------- */
+st.chm = false; st.cpos = 0; st.cq = ''; st.calt = 0;
+const CH_ES = [['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'], ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si']];
+const CH_EN = [['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'], ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B']];
+const NATPC = [0, 2, 4, 5, 7, 9, 11];
+const chEn = () => { try { return S.cfg.nota === 'en'; } catch (e) { return false; } };
+/* Voz que lleva los acordes encima: la de más arriba en la partitura que tenga notas */
+function chordVoice() {
+  const ks = st.voices.map((v, k) => k).filter(k => st.voices[k].notes.some(n => !n.deleted));
+  if (!ks.length) return 0;
+  return ks.sort((a, b) => (MIXORD[st.voices[a].part] || 0) - (MIXORD[st.voices[b].part] || 0) || a - b)[0];
+}
+/* Nombre del acorde tal como se escribe (con el transporte de la partitura): Solm o Gm según «Nombre de las notas» */
+function chordSpell(c, fifths) {
+  const pc = (((c.r + st.transpose) % 12) + 12) % 12, nat = NATPC.includes(pc);
+  const flat = nat ? false : st.transpose === 0 && c.f ? c.f < 0 : (fifths || 0) < 0;
+  return { pc, flat, name: (chEn() ? CH_EN : CH_ES)[flat ? 1 : 0][pc] + (QSUF[c.q] != null ? QSUF[c.q] : ''), en: CH_EN[flat ? 1 : 0][pc] };
+}
+function chordTexts(sc) {
+  sc.chordTxt = new Map(); sc.chordXML = new Map();
+  (sc.chords || []).forEach(c => {
+    const sp = chordSpell(c, sc.key ? sc.key.fifths : 0);
+    /* abcjs convierte «Do» en «D°» (disminuido): un espacio invisible lo evita */
+    sc.chordTxt.set(c.pos, sp.name.replace(/^Do/, 'D\u200bo'));
+    sc.chordXML.set(c.pos, { step: sp.en[0], alter: sp.en.includes('♯') ? 1 : sp.en.includes('♭') ? -1 : 0, kind: QXML[c.q] || 'major', text: QSUF[c.q] || '' });
+  });
+}
+const chPos = c => Math.round((c.t - gridOrigin()) / s16Now());
+const chTime = pos => gridOrigin() + pos * s16Now() + 0.001;
+const chordAt = pos => (st.chords || []).find(c => chPos(c) === pos) || null;
+const chEnd = () => { const B = st.sc && st.sc.bounds; return B && B.length ? B[B.length - 1] : 0; };
+function openChords() {
+  if (isRO() || !st.sc || !st.sc.events.length) { if (st.sc && !st.sc.events.length) say('Primero escribe o graba alguna nota.'); return; }
+  if (wst.on) stopWriting(); if (lyrOn) closeLyr();
+  lockGrid();
+  st.chm = true; st.sel = null; st.msel = null;
+  const first = (st.chords || []).map(chPos).filter(p => p >= 0).sort((a, b) => a - b)[0];
+  st.cpos = first != null ? first : 0;
+  q('#pt-cbar').hidden = false; q('#pt-cgo').hidden = true; q('#pt-paper').classList.add('chording');
+  render(); paintCbar(); q('#pt-cbar').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function closeChords() {
+  if (!st.chm) return;
+  st.chm = false; q('#pt-cbar').hidden = true; q('#pt-cgo').hidden = false; q('#pt-paper').classList.remove('chording');
+  render();
+}
+function paintCbar() {
+  if (!st.chm) return;
+  const c = chordAt(st.cpos), sp = c ? chordSpell(c, st.sc && st.sc.key ? st.sc.key.fifths : 0) : null;
+  q('#pt-cpos').textContent = posText(st.cpos) + (sp ? ' · acorde: ' + sp.name : ' · sin acorde');
+  const en = chEn(), names = en ? ['C', 'D', 'E', 'F', 'G', 'A', 'B'] : ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+  const natOf = c => { if (!c) return -1; const pc = ((c.r % 12) + 12) % 12, f = c.f || (NATPC.includes(pc) ? 0 : (st.sc && st.sc.key && st.sc.key.fifths < 0 ? -1 : 1)); return NATPC.indexOf(((pc - f) % 12 + 12) % 12) >= 0 ? NATPC.indexOf(((pc - f) % 12 + 12) % 12) : -1; };
+  const ni = natOf(c), alt = c ? (c.f || (NATPC.includes(((c.r % 12) + 12) % 12) ? 0 : (st.sc && st.sc.key && st.sc.key.fifths < 0 ? -1 : 1))) : st.calt;
+  q('#pt-croot').innerHTML = names.map((n, i) => '<button type="button" class="pt-wb" data-cr="' + i + '" aria-pressed="' + (i === ni) + '">' + n + '</button>').join('') +
+    '<button type="button" class="pt-wb" data-ca="1" aria-pressed="' + (alt === 1) + '" aria-label="Sostenido">♯</button><button type="button" class="pt-wb" data-ca="-1" aria-pressed="' + (alt === -1) + '" aria-label="Bemol">♭</button>';
+  qq('[data-cr]', q('#pt-croot')).forEach(b => b.onclick = () => setRoot(+b.dataset.cr));
+  qq('[data-ca]', q('#pt-croot')).forEach(b => b.onclick = () => setAlt(+b.dataset.ca));
+  qq('[data-cq]').forEach(b => b.setAttribute('aria-pressed', String(c ? c.q === b.dataset.cq : st.cq === b.dataset.cq)));
+  qq('[data-cn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cn === (en ? 'en' : 'es'))));
+  q('#pt-cdel').disabled = !c;
+  q('#pt-csug').textContent = st.chords && st.chords.length ? '✨ Volver a sugerir' : '✨ Sugerir acordes';
+  paintCur();
+}
+function chordEdit(fn) { pushUndo(); fn(); render(); paintCbar(); }
+function setRoot(i) {
+  const c = chordAt(st.cpos), f = c ? 0 : st.calt, r = (NATPC[i] + f + 12) % 12;
+  chordEdit(() => {
+    if (c) { c.r = r; c.f = 0; } else st.chords.push({ t: chTime(st.cpos), r, q: st.cq, f });
+    st.calt = 0;
+  });
+  const n = chordAt(st.cpos); if (n) playChordNow(n);
+}
+function setAlt(a) {
+  const c = chordAt(st.cpos);
+  if (!c) { st.calt = st.calt === a ? 0 : a; paintCbar(); return; }
+  const pc = ((c.r % 12) + 12) % 12, cur = c.f || (NATPC.includes(pc) ? 0 : (st.sc && st.sc.key && st.sc.key.fifths < 0 ? -1 : 1)), nat = (pc - cur + 12) % 12;
+  const nf = cur === a ? 0 : a;
+  chordEdit(() => { c.r = (nat + nf + 12) % 12; c.f = nf; });
+  playChordNow(c);
+}
+function setQual(qv) {
+  const c = chordAt(st.cpos); st.cq = qv;
+  if (!c) { paintCbar(); say('Elige ahora la nota del acorde.'); return; }
+  chordEdit(() => { c.q = qv; }); playChordNow(c);
+}
+function delChord() { const c = chordAt(st.cpos); if (!c) return; chordEdit(() => { st.chords = st.chords.filter(x => x !== c); }); }
+function moveC(dir) {
+  const mt = E.METERS[st.meter], B = st.sc.bounds, p = st.cpos;
+  let m = 0; while (m < B.length - 2 && B[m + 1] <= p) m++;
+  let t;
+  if (dir > 0) { t = B[m] + (Math.floor((p - B[m]) / mt.beat) + 1) * mt.beat; if (t > B[m + 1]) t = B[m + 1]; }
+  else { const k = Math.ceil((p - B[m]) / mt.beat) - 1; t = k >= 0 ? B[m] + k * mt.beat : m > 0 ? B[m - 1] + Math.floor((B[m] - 1 - B[m - 1]) / mt.beat) * mt.beat : 0; }
+  st.cpos = Math.max(0, Math.min(chEnd(), t)); paintCbar();
+}
+/* Tocar la partitura con la barra de acordes abierta: el acorde va al principio de la nota tocada (o a un tiempo dentro de una nota larga) */
+function chordTap(x, y) {
+  const sc = st.sc, k = sc.chordK, tl = tlOf(k), hit = measureAt(x, y); if (!tl || !hit) return;
+  const m = hit.m, B = sc.bounds, mt = E.METERS[st.meter], its = tl.filter(it => it.m === m && it.el);
+  let pos = B[m];
+  if (its.length) {
+    const rs = its.map(it => it.el.getBoundingClientRect());
+    let j = -1; rs.forEach((r, i) => { if (r.left - 10 <= x) j = i; });
+    if (j >= 0) {
+      const it = its[j], r = rs[j], right = j + 1 < rs.length ? rs[j + 1].left : r.right + 40;
+      pos = it.s;
+      if (it.e - it.s > mt.beat && x > r.right + 4) { const fr = Math.min(0.999, (x - r.left) / Math.max(1, right - r.left)), cand = it.s + fr * (it.e - it.s); pos = Math.max(it.s, B[m] + Math.floor((cand - B[m]) / mt.beat) * mt.beat); }
+    }
+  }
+  st.cpos = pos; paintCbar();
+  const c = chordAt(pos); if (c) playChordNow(c);
+}
+/* Notas de un acorde para tocarlo: el bajo en la octava grave y el resto juntas en el centro */
+function voicing(c) {
+  const r = ((c.r % 12) + 12) % 12, out = [40 + ((r - 4 + 12) % 12)];
+  (QIV[c.q] || QIV['']).forEach(iv => { const pc = (r + iv) % 12, m = 55 + ((pc - 7 + 12) % 12); if (!out.includes(m)) out.push(m); });
+  return out;
+}
+function playChordNow(c) {
+  try { const vs = voicing(c); if (appSnd()) { appWarm(); const t = ac().currentTime + 0.02; vs.forEach((m, i) => playNote(m, t + i * 0.015, 0.4, 0.9)); } else beep(vs[1] || vs[0], 0.4); } catch (e) {}
+}
+/* Acordes como notas para sonar: cada acorde hasta el siguiente, repetido al principio de cada compás */
+function chordEvents(sc) {
+  const ch = (sc.chords || []), B = sc.bounds || [], end = B.length ? B[B.length - 1] : 0, out = [];
+  ch.forEach((c, i) => {
+    const a = c.pos, z = i + 1 < ch.length ? ch[i + 1].pos : end; if (z <= a) return;
+    const cuts = [a, ...B.filter(b => b > a && b < z), z];
+    for (let j = 0; j < cuts.length - 1; j++) voicing(c).forEach(m => out.push({ s: cuts[j], e: cuts[j + 1], midi: m + st.transpose, v: -1, id: null }));
+  });
+  return out;
+}
+const withChords = () => !!((st.pChd || st.chm) && st.sc && st.sc.chords && st.sc.chords.length);
+/* ✨ Sugerir acordes a partir de lo que suena en todas las voces (o de la melodía si solo hay una) */
+function suggestChords() {
+  const sc = st.sc; if (!sc || !sc.events.length) return;
+  const b = q('#pt-csug');
+  if (st.chords.length && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '¿Cambiar todos los acordes?'; setTimeout(() => { delete b.dataset.sure; paintCbar(); }, 4000); return; }
+  delete b.dataset.sure;
+  const mt = sc.mt, B = sc.bounds, ki = sc.key, T = ki.tonic != null ? ki.tonic : 0, minor = ki.minor;
+  const scale = (minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map(x => (T + x) % 12);
+  /* Acordes preferidos del tono: I, IV, V (y V7), vi, ii... con un pequeño premio */
+  const prior = {};
+  const deg = (i, q2, w) => { prior[((T + i) % 12) + q2] = w; };
+  if (!minor) { deg(0, '', 0.3); deg(7, '', 0.25); deg(7, '7', 0.2); deg(5, '', 0.25); deg(9, 'm', 0.12); deg(2, 'm', 0.1); deg(4, 'm', 0.04); }
+  else { deg(0, 'm', 0.3); deg(7, '', 0.25); deg(7, '7', 0.2); deg(5, 'm', 0.22); deg(8, '', 0.12); deg(3, '', 0.12); deg(10, '', 0.08); }
+  const QS = ['', 'm', '7', 'dim'];
+  const half = (mt.len === 16 || mt.len === 12 && mt.beat === 6) ? mt.len / 2 : mt.len;
+  const evs = sc.events.map(e => ({ s: e.s, e: e.e, pc: (((e.midi - st.transpose) % 12) + 12) % 12, midi: e.midi - st.transpose }));
+  const segs = [];
+  for (let m = 0; m < B.length - 1; m++) { const a = B[m], z = B[m + 1]; if (z - a > half && z - a === mt.len) segs.push([a, a + half, m, 0], [a + half, z, m, 1]); else segs.push([a, z, m, 0]); }
+  const best = ([a, z]) => {
+    const w = new Array(12).fill(0), bass = new Array(12).fill(0); let tot = 0;
+    evs.forEach(e => { const o = Math.min(e.e, z) - Math.max(e.s, a); if (o <= 0) return; const k = o * (e.s >= a ? 1.3 : 1); w[e.pc] += k; tot += k; });
+    for (let t = a; t < z; t++) { const snd = evs.filter(e => e.s <= t && e.e > t); if (snd.length) { const lo = snd.reduce((p2, e) => e.midi < p2.midi ? e : p2); bass[lo.pc] += 1; } }
+    if (!tot) return null;
+    let top = null;
+    for (let r = 0; r < 12; r++) for (const q2 of QS) {
+      const tones = QIV[q2].map(iv => (r + iv) % 12); let sc2 = 0;
+      for (let pc = 0; pc < 12; pc++) sc2 += tones.includes(pc) ? w[pc] : -0.6 * w[pc];
+      sc2 /= tot;
+      sc2 += 0.35 * bass[r] / Math.max(1, z - a) + (prior[r + q2] || 0);
+      if (!tones.every(t => scale.includes(t))) sc2 -= 0.25;
+      if (q2 === '7' && !prior[r + '7']) sc2 -= 0.2;
+      if (q2 === 'dim') sc2 -= 0.3;
+      if (!top || sc2 > top.s) top = { r, q: q2, s: sc2, tot };
+    }
+    return top;
+  };
+  const picks = segs.map(sg => ({ sg, b: best(sg) }));
+  const out = []; let prev = null;
+  picks.forEach(p2 => {
+    const c = p2.b; if (!c) return;
+    if (prev && c.r === prev.r && c.q === prev.q) return;                 /* sigue el mismo acorde */
+    if (p2.sg[3] === 1 && prev && (c.tot < 2 || c.s < 0.35)) return;     /* a mitad de compás solo cambia si está claro */
+    out.push({ t: chTime(p2.sg[0]), r: c.r, q: c.q, f: 0 }); prev = c;
+  });
+  pushUndo(); st.chords = out; render(); paintCbar();
+  say(out.length ? 'He puesto ' + out.length + ' acordes. Escúchalos y cambia los que no te gusten.' : 'No he encontrado notas para sugerir acordes.');
+}
+/* Acordes al mover compases (siempre en todas las voces) */
+function chShift(from, d) { const s16 = s16Now(); (st.chords || []).forEach(c => { if (chPos(c) >= from) c.t += d * s16; }); }
+function chClear(A, Z) { st.chords = (st.chords || []).filter(c => { const p2 = chPos(c); return p2 < A || p2 >= Z; }); }
 
 /* ---------- compases: seleccionar, copiar y pegar ---------- */
 st.msel = null; st.clip = null;
@@ -1242,7 +1452,7 @@ function putClip(k, cv, at) {
 }
 function grab(m) {
   const [A, Z] = mRange(m.k, m.a, m.b), ks = mAll() ? st.voices.map((v, i) => i) : [m.k];
-  return { n: m.b - m.a + 1, len: Z - A, all: mAll(), voices: ks.map(k => ({ k, notes: st.sc.voices[k].events.filter(e => e.s >= A && e.s < Z).map(e => ({ s: e.s - A, e: Math.min(e.e, Z) - A, midi: e.midi - st.transpose })) })) };
+  return { n: m.b - m.a + 1, len: Z - A, all: mAll(), ch: mAll() ? (st.chords || []).map(c => ({ p: chPos(c) - A, r: c.r, q: c.q, f: c.f })).filter(c => c.p >= 0 && c.p < Z - A) : [], voices: ks.map(k => ({ k, notes: st.sc.voices[k].events.filter(e => e.s >= A && e.s < Z).map(e => ({ s: e.s - A, e: Math.min(e.e, Z) - A, midi: e.midi - st.transpose })) })) };
 }
 function mCopy() {
   const m = st.msel; if (!m) return;
@@ -1259,26 +1469,27 @@ function clipFor(targetK, c) {
   if (src.k !== targetK && tp !== sp && TESS[tp] && src.notes.length) { const ms = src.notes.map(x => x.midi).sort((a, b) => a - b), med = ms[ms.length >> 1], mid = (TESS[tp][0] + TESS[tp][1]) / 2; sh = 12 * Math.round((mid - med) / 12); }
   return [{ k: targetK, notes: sh ? src.notes.map(x => ({ ...x, midi: x.midi + sh })) : src.notes }];
 }
+const putCh = (c, at) => { if (!c.ch || !c.ch.length) return; chClear(at, at + c.len); c.ch.forEach(x => st.chords.push({ t: chTime(at + x.p), r: x.r, q: x.q, f: x.f })); };
 function mEdit(fn, msg) { lockGrid(); pushUndo(); fn(); ownScore(); render(); if (msg) say(msg); }
 function mPaste() {
   const m = st.msel, c = st.clip; if (!m || !c) return;
   const A = st.sc.bounds[m.a];
-  mEdit(() => { clipFor(m.k).forEach(x => { clearRange(x.k, A, A + c.len); putClip(x.k, x.notes, A); }); st.msel = { k: m.k, a: m.a, b: m.a + c.n - 1 }; }, 'Pegado.');
+  mEdit(() => { clipFor(m.k).forEach(x => { clearRange(x.k, A, A + c.len); putClip(x.k, x.notes, A); }); putCh(c, A); st.msel = { k: m.k, a: m.a, b: m.a + c.n - 1 }; }, 'Pegado.');
 }
 function mRepeat() {
   const m = st.msel; if (!m) return;
   const c = grab(m), [, Z] = mRange(m.k, m.a, m.b);
-  mEdit(() => { shiftFrom(st.voices.map((v, i) => i), Z, c.len); clipFor(m.k, c).forEach(x => putClip(x.k, x.notes, Z)); st.msel = { k: m.k, a: m.b + 1, b: m.b + c.n }; }, 'Repetido detrás.');
+  mEdit(() => { shiftFrom(st.voices.map((v, i) => i), Z, c.len); chShift(Z, c.len); clipFor(m.k, c).forEach(x => putClip(x.k, x.notes, Z)); putCh(c, Z); st.msel = { k: m.k, a: m.b + 1, b: m.b + c.n }; }, 'Repetido detrás.');
 }
 function mAppend() {
   const m = st.msel; if (!m) return;
   const c = grab(m), B = st.sc.bounds, endPos = B[B.length - 1];
-  mEdit(() => { clipFor(m.k, c).forEach(x => putClip(x.k, x.notes, endPos)); const nM = B.length - 1; st.msel = { k: m.k, a: nM, b: nM + c.n - 1 }; }, 'Añadido al final.');
+  mEdit(() => { clipFor(m.k, c).forEach(x => putClip(x.k, x.notes, endPos)); putCh(c, endPos); const nM = B.length - 1; st.msel = { k: m.k, a: nM, b: nM + c.n - 1 }; }, 'Añadido al final.');
 }
 function mClear() {
   const m = st.msel; if (!m) return;
   const [A, Z] = mRange(m.k, m.a, m.b), ks = mAll() ? st.voices.map((v, i) => i) : [m.k];
-  mEdit(() => ks.forEach(k => clearRange(k, A, Z)), 'Compases en silencio.');
+  mEdit(() => { ks.forEach(k => clearRange(k, A, Z)); if (mAll()) chClear(A, Z); }, 'Compases en silencio.');
 }
 function mDelete() {
   const m = st.msel; if (!m) return;
@@ -1286,7 +1497,7 @@ function mDelete() {
   if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = '¿Quitar en todas las voces?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Quitar'; }, 4000); return; }
   delete b.dataset.sure; b.textContent = 'Quitar';
   const [A, Z] = mRange(m.k, m.a, m.b), all = st.voices.map((v, i) => i);
-  mEdit(() => { all.forEach(k => { clearRange(k, A, Z); const v = st.voices[k]; if (v.wpos > A && v.wpos < Z) v.wpos = A; }); shiftFrom(all, Z, -(Z - A)); st.msel = null; }, 'Compases quitados.');
+  mEdit(() => { all.forEach(k => { clearRange(k, A, Z); const v = st.voices[k]; if (v.wpos > A && v.wpos < Z) v.wpos = A; }); shiftFrom(all, Z, -(Z - A)); chClear(A, Z); chShift(Z, -(Z - A)); st.msel = null; }, 'Compases quitados.');
 }
 
 /* ---------- notas detectadas ---------- */
@@ -1412,7 +1623,7 @@ function stepGeo() {
 }
 let drag = null;
 function dragStart(e) {
-  if (e.button > 0 || isRO()) return;
+  if (e.button > 0 || isRO() || st.chm) return;
   const id = noteAt(e, q('#pt-score')); if (id == null) return;
   /* Para arrastrar, la nota tiene que estar ya seleccionada: así un roce o al deslizar para bajar la página no la cambia */
   if (st.sel !== id) return;
@@ -1585,6 +1796,7 @@ function remix() {
   const end = Math.max(...sc.events.filter(ev => whoOK(ev.v)).map(e => e.e));
   if (!evs.length || !(end > pos)) { stopPlay(); return; }
   schedule(evs, t0, s16, isMulti() ? 0.62 : 0.85, true);
+  if (withChords()) schedule(chordEvents(sc).filter(e => e.s >= pos), t0, s16, 0.36, false);
   if (pos < 0 && st.pCnt) scheduleTicks(c, t0, s16, pos, 0);
   if (st.pMet) scheduleTicks(c, t0, s16, Math.max(0, pos), end);
   playT.push(setTimeout(stopPlay, (t0 + end * s16 - c.currentTime) * 1000 + 150));
@@ -1597,6 +1809,7 @@ function play() {
   const evs = sc.events.filter(ev => whoOK(ev.v)); if (!evs.length) return;
   const c = appSnd() ? ac() : getCtx(), cl = st.pCnt ? countLen(sc) : 0, t0 = c.currentTime + 0.15 + cl * sc.s16, end = Math.max(...evs.map(e => e.e));
   schedule(evs, t0, sc.s16, isMulti() ? 0.62 : 0.85, true); pst = { c, t0 };
+  if (withChords()) schedule(chordEvents(sc), t0, sc.s16, 0.36, false);
   if (cl) scheduleTicks(c, t0, sc.s16, -cl, 0);
   if (st.pMet) scheduleTicks(c, t0, sc.s16, 0, end);
   playT.push(setTimeout(stopPlay, (t0 + end * sc.s16 - c.currentTime) * 1000 + 150));
@@ -1722,6 +1935,7 @@ function insFor(k, t) {
 }
 function startWriting(k) {
   if (rec.on || isRO()) return;
+  if (st.chm) closeChords();
   if (lyrOn) { lyrOn = false; q('#pt-lbar').hidden = true; q('#pt-lgo').hidden = false; }
   stopPlay();
   if (k != null && k !== st.cur) setCur(k);
@@ -1902,7 +2116,7 @@ function newWritten() {
   st.voices.forEach(v => { if (v.audioURL) URL.revokeObjectURL(v.audioURL); });
   if (st.svT) saveNow();
   st.voices = [newVoice('S')]; st.cur = 0; st.pmute = {};
-  Object.assign(st, { sel: null, undo: [], pickup: 0, anchor: { downbeat: 0.5, fixed: true }, auto: false, demo: false, title: 'Mi partitura', lid: null, sid: null, mine: false, lock: false, lockBy: null, key: st.key === 'auto' ? 0 : st.key, clef: st.clef === 'auto' ? 'treble' : st.clef });
+  Object.assign(st, { sel: null, undo: [], pickup: 0, anchor: { downbeat: 0.5, fixed: true }, auto: false, demo: false, title: 'Mi partitura', lid: null, sid: null, mine: false, lock: false, lockBy: null, chords: [], key: st.key === 'auto' ? 0 : st.key, clef: st.clef === 'auto' ? 'treble' : st.clef });
   q('#pt-title').value = st.title; q('#pt-sample').hidden = true; status('');
   paintVoices(); paintAudio(); paintShare(); startWriting(0);
 }
@@ -1915,12 +2129,14 @@ function rescaleHand(ob, nb) {
     if (v.track) { v.track.t0 = D + (v.track.t0 - D) * f; v.track.hop *= f; }
     v.duration *= f; v.shift = D + ((v.shift || 0) - D) * f;
   });
+  (st.chords || []).forEach(c => { c.t = D + (c.t - D) * f; });
 }
 
 /* ---------- letra ---------- */
 let lyrOn = false;
 function openLyr() {
   if (isRO()) return;
+  if (st.chm) closeChords();
   if (wst.on) stopWriting();
   lyrOn = true; q('#pt-lbar').hidden = false; q('#pt-lgo').hidden = true;
   const ta = q('#pt-lyr'); ta.value = st.voices[st.cur].lyr || '';
@@ -2094,6 +2310,7 @@ async function savePdf() {
     const top = G.M, bottom = G.PH - G.M - 14;
     let y = top;
     for (const svg of svgs) {
+      svg.querySelectorAll('text, tspan').forEach(t => { if (/[♯♭\u200b]/.test(t.textContent) && !t.children.length) t.textContent = t.textContent.replace(/♯/g, '#').replace(/♭/g, 'b').replace(/\u200b/g, ''); });
       /* svg2pdf no entiende «transform» en el estilo (con transform-origin): el «8» de la clave de tenor salía fuera de sitio */
       svg.querySelectorAll('[style*="transform"]').forEach(el => {
         const sty = el.getAttribute('style') || '', m = sty.match(/transform:\s*scale\(\s*([-\d.e]+)\s*(?:,\s*([-\d.e]+))?\s*\)/), o = sty.match(/transform-origin:\s*([-\d.e]+)(?:px)?\s+([-\d.e]+)(?:px)?/);
@@ -2123,8 +2340,9 @@ async function savePdf() {
 
 /* ---------- audio: la partitura sonando, en MP3 o WAV ---------- */
 /* Dibuja el audio sin reproducirlo (más rápido que en tiempo real) con el instrumento elegido en «Suena» */
-async function renderAudio(gains, speed, met) {
+async function renderAudio(gains, speed, met, chords) {
   const sc = st.sc, s16 = sc.s16 / speed, evs = sc.events.filter(e => (gains[e.v] || 0) > 0); if (!evs.length) return null;
+  if (chords && sc.chords && sc.chords.length) { gains = Object.assign({}, gains, { '-1': 0.58 }); evs.push(...chordEvents(sc)); }
   const cl = met && met !== 'no' ? countLen(sc) : 0, endPos = Math.max(...evs.map(e => e.e));
   const useApp = appSnd(); let bk = null;
   if (useApp) { try { appWarm(); bk = S.cfg.snd; await loadBank(bk); } catch (e) {} }
@@ -2188,16 +2406,18 @@ function openAudio() {
     '<p class="pt-l">Formato</p>' + seg('af', [['mp3', 'MP3 (pesa poco)'], ['wav', 'WAV (máxima calidad)']], st.aFmt) +
     '<p class="pt-l">Velocidad</p>' + seg('as', [[1, 'Normal'], [0.75, 'Más lenta (75 %)']], st.aSpd) +
     '<p class="pt-l">Metrónomo</p>' + seg('am', [['no', 'Sin metrónomo'], ['cnt', 'Cuenta de entrada'], ['all', 'Todo el rato']], st.aMet) +
+    (st.sc && st.sc.chords && st.sc.chords.length ? '<p class="pt-l">Acordes</p>' + seg('ac', [[0, 'Sin acordes'], [1, 'Con los acordes sonando']], st.pChd ? 1 : 0) : '') +
     '<div class="rowx"><button class="btn" type="button" id="pt-ago">Descargar</button><button class="btn ghost" type="button" id="pt-ano">Cerrar</button></div><p class="muted" id="pt-aprog" aria-live="polite"></p>' +
     (recs.length ? '<h3 class="pt-ah">Tus grabaciones</h3><p class="muted">Solo están mientras no cierres la app.</p>' + recs.map(k => '<div class="rowx pt-arec"><span>' + escH(vLabel(k)) + '</span><button class="btn ghost sm" type="button" data-rec="' + k + '" data-f="mp3">MP3</button><button class="btn ghost sm" type="button" data-rec="' + k + '" data-f="wav">WAV</button></div>').join('') : ''), box => {
     qq('[data-af]', box).forEach(b => b.onclick = () => { st.aFmt = b.dataset.af; qq('[data-af]', box).forEach(x => x.setAttribute('aria-pressed', String(x === b))); savePrefs(); });
+    qq('[data-ac]', box).forEach(b => b.onclick = () => { st.pChd = b.dataset.ac === '1'; qq('[data-ac]', box).forEach(x => x.setAttribute('aria-pressed', String(x === b))); savePrefs(); const t = q('#pt-chd'); if (t) t.setAttribute('aria-pressed', String(st.pChd)); });
     qq('[data-am]', box).forEach(b => b.onclick = () => { st.aMet = b.dataset.am; qq('[data-am]', box).forEach(x => x.setAttribute('aria-pressed', String(x === b))); savePrefs(); });
     const ms = q('#pt-amine', box); if (ms) ms.onchange = () => { const r = q('input[name="pt-aw"][value="mine"]', box); if (r) r.checked = true; };
     qq('[data-as]', box).forEach(b => b.onclick = () => { st.aSpd = +b.dataset.as; qq('[data-as]', box).forEach(x => x.setAttribute('aria-pressed', String(x === b))); savePrefs(); });
     q('#pt-ano', box).onclick = closeSheet;
     const pr = q('#pt-aprog', box), busy = on => qq('button', box).forEach(b => { if (b.id !== 'pt-ano') b.disabled = on; });
     q('#pt-ago', box).onclick = async () => {
-      const w = q('input[name="pt-aw"]:checked', box), mode = w ? w.value : 'now', fmt = st.aFmt, sp = st.aSpd, met = st.aMet, ext = '.' + fmt, tag = sp < 1 ? ' (lenta)' : '';
+      const w = q('input[name="pt-aw"]:checked', box), mode = w ? w.value : 'now', fmt = st.aFmt, sp = st.aSpd, met = st.aMet, chd = !!st.pChd, ext = '.' + fmt, tag = sp < 1 ? ' (lenta)' : '';
       busy(true);
       try {
         if (mode === 'pistas') {
@@ -2205,7 +2425,7 @@ function openAudio() {
           for (let j = 0; j < jobs.length; j++) {
             const k = jobs[j].k, g = {}; ks.forEach(i => { g[i] = k < 0 || i === k ? 1 : 0.3; });
             pr.textContent = 'Preparando ' + (k < 0 ? 'todas las voces' : vLabel(k).toLowerCase()) + '… (' + (j + 1) + ' de ' + jobs.length + ')';
-            const a = await renderAudio(g, sp, met); if (!a) continue;
+            const a = await renderAudio(g, sp, met, chd); if (!a) continue;
             files.push({ name: slug() + ' - ' + (k < 0 ? 'Todas' : vLabel(k)) + tag + ext, data: await audioBytes(a, fmt) });
           }
           pr.textContent = 'Guardando…';
@@ -2214,7 +2434,7 @@ function openAudio() {
           const g = {}, mk = mode === 'mine' ? +(q('#pt-amine', box) || {}).value : -1;
           st.voices.forEach((v, k) => { g[k] = mode === 'mine' ? (k === mk ? 1 : 0.3) : whoOK(k) ? 1 : 0; });
           pr.textContent = 'Preparando el audio…';
-          const a = await renderAudio(g, sp, met); if (!a) { pr.textContent = 'No hay notas en las voces que suenan.'; busy(false); return; }
+          const a = await renderAudio(g, sp, met, chd); if (!a) { pr.textContent = 'No hay notas en las voces que suenan.'; busy(false); return; }
           const data = await audioBytes(a, fmt, f => { pr.textContent = 'Convirtiendo a MP3… ' + Math.round(f * 100) + ' %'; });
           await save(slug() + (mode === 'mine' && st.voices[mk] ? ' - ' + vLabel(mk) : '') + tag + ext, data, fmt === 'wav' ? 'audio/wav' : 'audio/mpeg');
         }
@@ -2322,7 +2542,7 @@ async function stopLive(discard) {
 /* ---------- Mis partituras: se guardan en el dispositivo (solo notas y letra, nunca audio) ---------- */
 const DOCK = 'neshama-partitura-doc', LIBK = 'neshama-partitura-lib';
 function docOf() {
-  return { v: 2, lock: !!st.lock, title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, cur: st.cur,
+  return { v: 2, lock: !!st.lock, ch: (st.chords || []).map(c => [+c.t.toFixed(4), c.r, c.q || '', c.f || 0]), title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, cur: st.cur,
     voices: st.voices.map(v => ({ p: v.part, s: +(v.shift || 0).toFixed(3), d: +(v.duration || 0).toFixed(2), w: v.wpos || 0, l: (v.lyr || '').slice(0, 6000),
       n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0)]) })) };
 }
@@ -2346,7 +2566,8 @@ function applyDoc(d) {
   Object.assign(st, { title: String(d.title || 'Mi partitura').slice(0, 120), bpm: Math.max(30, Math.min(260, +d.bpm || 100)), meter: E.METERS[d.meter] ? d.meter : '4/4', pickup: +d.pickup || 0,
     anchor: d.anchor && (isFinite(d.anchor.downbeat) || isFinite(d.anchor.phase)) ? d.anchor : { phase: 0 },
     key: d.key === 'auto' || d.key == null ? 'auto' : +d.key, clef: ['auto', 'treble', 'bass'].includes(d.clef) ? d.clef : 'auto', auto: !!d.auto,
-    cur: Math.min(+d.cur || 0, voices.length - 1), sel: null, undo: [], demo: false, pmute: {}, lock: !!d.lock, lockBy: null, msel: null });
+    cur: Math.min(+d.cur || 0, voices.length - 1), sel: null, undo: [], demo: false, pmute: {}, lock: !!d.lock, lockBy: null, msel: null,
+    chords: (Array.isArray(d.ch) ? d.ch : []).filter(a => Array.isArray(a) && isFinite(a[0]) && a[1] >= 0 && a[1] < 12 && QSUF[a[2] || ''] != null).slice(0, 2000).map(a => ({ t: +a[0], r: +a[1], q: a[2] || '', f: Math.sign(+a[3] || 0) })) });
   if (d.fmt === 'coro' || d.fmt === '4') st.fmt = d.fmt;
   if (d.grid === 1 || d.grid === 2) st.grid = d.grid;
   return true;
@@ -2526,6 +2747,10 @@ function bind() {
   /* escribir a mano */
   q('#pt-wnew').onclick = () => { if (rec.on) return; confirmNew(newWritten); };
   q('#pt-lgo').onclick = openLyr; q('#pt-ldone').onclick = closeLyr;
+  q('#pt-cgo').onclick = openChords; q('#pt-cdone').onclick = closeChords; q('#pt-cplay').onclick = play;
+  q('#pt-cprev').onclick = () => moveC(-1); q('#pt-cnext').onclick = () => moveC(1); q('#pt-cdel').onclick = delChord; q('#pt-csug').onclick = suggestChords;
+  qq('[data-cq]').forEach(b => b.onclick = () => setQual(b.dataset.cq));
+  qq('[data-cn]').forEach(b => b.onclick = () => { try { S.cfg.nota = b.dataset.cn; saveCfg(); } catch (e) {} render(); paintCbar(); });
   q('#pt-mwrite').onclick = writeHere; q('#pt-mcopy').onclick = mCopy; q('#pt-mpaste').onclick = mPaste; q('#pt-mrep').onclick = mRepeat; q('#pt-mend').onclick = mAppend; q('#pt-mclear').onclick = mClear; q('#pt-mdelm').onclick = mDelete;
   q('#pt-mmore').onclick = () => { if (st.msel) { st.msel.b++; markSel(); } }; q('#pt-mless').onclick = () => { if (st.msel && st.msel.b > st.msel.a) { st.msel.b--; markSel(); } };
   q('#pt-mallv').onchange = () => { if (st.msel) st.msel.all = mAll(); markSel(); };
@@ -2561,7 +2786,8 @@ function bind() {
   q('#pt-undo').onclick = () => { if (!st.undo.length || isRO()) return; popUndo(); setTimeout(paintWbar, 0); if (!st.notes.some(n => n.id === st.sel && !n.deleted)) st.sel = null; render(); };
   q('#pt-title').oninput = e => { st.title = e.target.value; clearTimeout(st.tt); st.tt = setTimeout(render, 400); };
   q('#pt-play').onclick = play; q('#pt-wplay').onclick = play;
-  const paintTog = () => { q('#pt-cnt').setAttribute('aria-pressed', String(st.pCnt)); q('#pt-met').setAttribute('aria-pressed', String(st.pMet)); };
+  const paintTog = () => { q('#pt-cnt').setAttribute('aria-pressed', String(st.pCnt)); q('#pt-met').setAttribute('aria-pressed', String(st.pMet)); q('#pt-chd').setAttribute('aria-pressed', String(!!st.pChd)); };
+  q('#pt-chd').onclick = () => { st.pChd = !st.pChd; savePrefs(); paintTog(); remix(); };
   q('#pt-cnt').onclick = () => { st.pCnt = !st.pCnt; savePrefs(); paintTog(); };
   q('#pt-met').onclick = () => { st.pMet = !st.pMet; savePrefs(); paintTog(); remix(); };
   paintTog(); q('#pt-orig').onplay = () => { if (playT.length) stopPlay(); };
@@ -2615,6 +2841,7 @@ function bind() {
   scoreEl.addEventListener('pointerdown', e => { if (wst.on) return; mDown = e.button > 0 ? null : { x: e.clientX, y: e.clientY, t: Date.now(), onNote: noteAt(e, scoreEl) != null }; dragStart(e); });
   scoreEl.addEventListener('pointerup', e => {
     const d = mDown; mDown = null;
+    if (st.chm && d && !wst.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 8) { st.mJust = Date.now(); chordTap(d.x, d.y); return; }
     if (wst.on || isRO() || !d || d.onNote || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || Date.now() - d.t > 900) return;
     const hit = measureAt(d.x, d.y);
     if (hit) { st.mJust = Date.now(); selectMeasure(hit, e.shiftKey); }
@@ -2626,6 +2853,15 @@ function bind() {
     const sh = q('#sheet');
     if (tapOn && sh && !sh.hidden) { if (e.code === 'Space') { e.preventDefault(); tapNow(); } return; }
     if ((sh && !sh.hidden) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || isRO()) return;
+    if (st.chm && !wst.on) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); moveC(e.key === 'ArrowRight' ? 1 : -1); return; }
+      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); delChord(); return; }
+      if (e.key === 'Escape') { closeChords(); return; }
+      const L = !e.ctrlKey && !e.metaKey && !e.altKey && 'cdefgab'.indexOf(e.key.toLowerCase());
+      if (L >= 0 && e.key.length === 1) { e.preventDefault(); setRoot(L); return; }
+      if (e.key === 'm') { e.preventDefault(); const c = chordAt(st.cpos); setQual(c && c.q === 'm' ? '' : 'm'); return; }
+      if (e.key === '7') { e.preventDefault(); const c = chordAt(st.cpos); setQual(c && c.q === '7' ? '' : c && c.q === 'm' ? 'm7' : '7'); return; }
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); q('#pt-undo').click(); return; }
     if (wst.on) {
       const L = !e.ctrlKey && !e.metaKey && !e.altKey && { c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', a: 'A', b: 'B' }[e.key.toLowerCase()];
