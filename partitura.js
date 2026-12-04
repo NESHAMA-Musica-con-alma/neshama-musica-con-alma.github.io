@@ -28,6 +28,9 @@ const Engine = (() => {
     for (let t = tauMin; t <= tauMax; t++) {
       if (cm[t] < th) { while (t + 1 <= tauMax && cm[t + 1] < cm[t]) t++; tau = t; break; }
     }
+    /* Si nada baja del umbral (suenan a la vez la nota anterior u otras cuerdas, como en la bandurria), el primer mínimo
+       razonable: el más hondo suele ser el periodo común de las dos notas, una o dos octavas por debajo */
+    if (tau < 0) for (let t = tauMin + 1; t < tauMax; t++) if (cm[t] < 0.33 && cm[t] <= cm[t - 1] && cm[t] <= cm[t + 1]) { tau = t; break; }
     if (tau < 0) { let mn = Infinity; for (let t = tauMin; t <= tauMax; t++) if (cm[t] < mn) { mn = cm[t]; tau = t; } }
     let b = tau;
     if (tau > 1 && tau < tauMax) { const a = cm[tau - 1], c = cm[tau + 1], den = a + c - 2 * cm[tau]; if (den > 0) b = tau + (a - c) / (2 * den); }
@@ -112,6 +115,35 @@ const Engine = (() => {
       let mn = Infinity; for (let k = i - 5; k < i; k++) mn = Math.min(mn, db[k]);
       if (db[i] - mn > 7 && db[i + 3] - mn > 5) { onset[i] = 1; last = i; }
     }
+    /* Trémolo (bandurria, laúd, mandolina…): la misma nota con la púa muy deprisa, 8 golpes por segundo o más.
+       Cada golpe es una subida brusca de energía (en menos de 25 ms) sin que cambie la nota. Cuatro golpes o más así seguidos
+       son una sola nota larga con trémolo, no muchas notas cortas. El vibrato de la voz sube y baja despacio y no cuenta. */
+    const trem = new Uint8Array(n), hits = [];
+    const pAt = i => { for (let d = 0; d <= 3; d++) { if (i + d < n && v[i + d]) return sm[i + d]; if (i - d >= 0 && v[i - d]) return sm[i - d]; } return NaN; };
+    for (let i = 3; i < n - 1; i++) {
+      if (rms[i] <= thr) continue;
+      const mn = Math.min(db[i - 1], db[i - 2], db[i - 3]);
+      if (db[i] > db[i - 1] && db[i] >= db[i + 1] && db[i] - mn > 1.5 && db[i] - db[i - 2] > 1.2) hits.push(i);
+    }
+    const gMax = Math.round(0.125 * sr / HOP);
+    for (let a = 0; a < hits.length;) {
+      const p0 = pAt(hits[a]); let b = a;
+      while (b + 1 < hits.length) {
+        const g = hits[b + 1] - hits[b], p1 = pAt(hits[b + 1]);
+        if (g < 3 || g > gMax || !(Math.abs(p1 - p0) < 0.6)) break;
+        let gap = false; for (let k = hits[b]; k <= hits[b + 1]; k++) if (rms[k] <= thr) { gap = true; break; }
+        if (gap) break;
+        b++;
+      }
+      if (b - a >= 3 && isFinite(p0)) {
+        const z = Math.min(n - 1, hits[b] + Math.round((hits[b] - hits[a]) / (b - a)));
+        for (let k = hits[a]; k <= z; k++) {
+          trem[k] = 1; if (k > hits[a]) onset[k] = 0;
+          if (!v[k] && rms[k] > thr) { v[k] = 1; sm[k] = p0; }
+        }
+      }
+      a = b + 1;
+    }
     // segmentación
     const MINF = 5, notes = [];
     let cur = null;
@@ -123,8 +155,8 @@ const Engine = (() => {
         const vals = []; let e = 0;
         for (let k = a; k <= b; k++) if (v[k]) vals.push(sm[k]);
         for (let k = cur.sf; k <= endF; k++) e += rms[k];
-        const pf = median(vals);
-        if (isFinite(pf)) notes.push({ start: T(cur.sf), end: T(endF) + HOP / sr, midi: Math.round(pf), pf, energy: e / len, byOnset: cur.byOnset });
+        const pf = median(vals); let tr = 0; for (let k = cur.sf; k <= endF; k++) tr += trem[k];
+        if (isFinite(pf)) notes.push({ start: T(cur.sf), end: T(endF) + HOP / sr, midi: Math.round(pf), pf, energy: e / len, byOnset: cur.byOnset, fx: tr * 2 >= len ? 4 : 0 });
       }
       cur = null;
     };
@@ -142,7 +174,8 @@ const Engine = (() => {
     const out = [];
     for (const nt of notes) {
       const p = out[out.length - 1];
-      if (p && p.midi === nt.midi && !nt.byOnset && nt.start - p.end < 0.03) { p.end = nt.end; continue; }
+      /* la misma nota sin ataque nuevo: sigue la anterior (también la cola que se apaga tras un hueco corto, o los trozos de un trémolo) */
+      if (p && p.midi === nt.midi && ((!nt.byOnset && (nt.start - p.end < 0.03 || (nt.start - p.end < 0.1 && nt.energy < p.energy * 0.6))) || (p.fx & nt.fx & 4 && nt.start - p.end < 0.08))) { p.end = nt.end; p.fx |= nt.fx; continue; }
       out.push(nt);
     }
     out.forEach((nt, i) => { nt.id = i; });
@@ -265,7 +298,7 @@ const Engine = (() => {
       if (e <= 0) continue; if (s < 0) s = 0; if (e <= s) e = s + o.grid;
       const dd = e - s, q = dd > 8 ? 4 : dd > 4 ? 2 : 1;
       if (q > o.grid && !n.exact) e = s + Math.max(q, Math.round(dd / q) * q);
-      ev.push({ s, e, midi: n.midi + (o.transpose || 0), id: n.id, sec: n.end - n.start, exact: !!n.exact });
+      ev.push({ s, e, midi: n.midi + (o.transpose || 0), id: n.id, sec: n.end - n.start, exact: !!n.exact, fx: n.fx || 0 });
     }
     ev.sort((a, b) => a.s - b.s || b.sec - a.sec);
     const ded = [];
@@ -292,7 +325,7 @@ const Engine = (() => {
           if (x) {
             const sp = spell(x.midi, ki), keyk = sp.letter + sp.octave;
             const curA = keyk in acc ? acc[keyk] : ki.sig[sp.letter];
-            Object.assign(it, sp, { midi: x.midi, id: x.id, tieStop: i > 0 || tieStop, tieStart: i < arr.length - 1 || tieStart, showAcc: sp.alter !== curA || (i === 0 && tieStop && sp.alter !== ki.sig[sp.letter]) });
+            Object.assign(it, sp, { midi: x.midi, id: x.id, fx: x.fx || 0, tieStop: i > 0 || tieStop, tieStart: i < arr.length - 1 || tieStart, showAcc: sp.alter !== curA || (i === 0 && tieStop && sp.alter !== ki.sig[sp.letter]) });
             acc[keyk] = sp.alter;
           }
           items.push(it); start += d;
@@ -381,17 +414,31 @@ const Engine = (() => {
   const wLine = ws => { while (ws.length && ws[ws.length - 1] === '*') ws.pop(); return ws.some(w => w !== '*' && w !== '_') ? 'w: ' + ws.join(' ') + '\n' : ''; };
   /* Varias voces: lay = { per: compases por línea, fmt: '4' | 'coro', parts: [{ part, name, abbr }] } */
   const chQ = t => '"' + String(t).replace(/["\\]/g, '') + '"';
-  function voiceItems(ms, octUp, map, outRef, lm, cht) {
+  /* Ligaduras de expresión: cada nota marcada «empieza» se une con la siguiente marcada «acaba» de la misma voz */
+  function slurSets(ms) {
+    const S = new Set(), E = new Set(); let open = null;
+    (ms || []).forEach(m => m.items.forEach(it => {
+      if (it.rest || it.id == null || it.tieStop) return;
+      if (it.fx & 16 && open != null) { S.add(open); E.add(it.id); open = null; return; }
+      if (it.fx & 8) open = it.id;
+    }));
+    return { S, E };
+  }
+  const slO = (it, sl) => sl && !it.rest && !it.tieStop && sl.S.has(it.id) ? '(' : '';
+  const slC = (it, sl) => sl && !it.rest && !it.tieStart && sl.E.has(it.id) ? ')' : '';
+  const trD = it => it.fx & 4 ? '!//!' : '';
+  function voiceItems(ms, octUp, map, outRef, lm, cht, sl) {
     const ws = []; outRef.w = ws;
     const accS = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
     let abc = outRef.s;
     ms.forEach((m, k) => {
       for (const it of m.items) {
         const st0 = abc.length;
+        abc += slO(it, sl);
         if (cht && it.pos != null && cht.has(it.pos)) abc += chQ(cht.get(it.pos));
         if (it.rest) abc += it.full ? 'Z' : 'z' + (it.dur > 1 ? it.dur : '');
         else {
-          abc += (it.showAcc ? accS[it.alter] : '') + abcPitch(octUp ? Object.assign({}, it, { octave: it.octave + 1 }) : it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
+          abc += trD(it) + (it.showAcc ? accS[it.alter] : '') + abcPitch(octUp ? Object.assign({}, it, { octave: it.octave + 1 }) : it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '') + slC(it, sl);
           map.push({ start: st0, end: abc.length, id: it.id }); ws.push(wTok(it, lm));
         }
         if (it.beatEnd || it.rest) abc += ' ';
@@ -438,7 +485,7 @@ const Engine = (() => {
       for (const x of ordered) {
         const ms = x.v.measures.slice(a, a + per).map((m, i) => Object.assign({}, m, { last: a + i === nM - 1 }));
         const ref = { s: abc + `[V:${x.k + 1}] ` };
-        voiceItems(ms, x.clef === 'treble-8', map, ref, showL.has(x.k) ? lyr[x.k] : null, x.k === sc.chordK ? sc.chordTxt : null);
+        voiceItems(ms, x.clef === 'treble-8', map, ref, showL.has(x.k) ? lyr[x.k] : null, x.k === sc.chordK ? sc.chordTxt : null, x.sl || (x.sl = slurSets(x.v.measures)));
         abc = ref.s + '\n' + (showL.has(x.k) ? wLine(ref.w) : '');
       }
     }
@@ -453,15 +500,16 @@ const Engine = (() => {
     const accS = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
     const q = sc.mt.beat === 6 ? '3/8' : '1/4';
     let abc = `X:1\nT:${(sc.title || ' ').replace(/[\n\r%]/g, ' ')}\nM:${sc.meter}\nL:1/16\nQ:${q}=${Math.round(sc.bpm)}\nK:${sc.key.abc}${sc.clef === 'bass' ? ' clef=bass' : ''}\n`;
-    const map = [], cht = lk === (sc.chordK || 0) ? sc.chordTxt : null;
+    const map = [], cht = lk === (sc.chordK || 0) ? sc.chordTxt : null, sl = slurSets(sc.measures);
     if (!sc.measures.length) return { abc: abc + 'x' + sc.mt.len + '|]', map };
     sc.measures.forEach((m, k) => {
       for (const it of m.items) {
         const st = abc.length;
+        abc += slO(it, sl);
         if (cht && it.pos != null && cht.has(it.pos)) abc += chQ(cht.get(it.pos));
         if (it.rest) abc += it.full && sc.mt.len === 16 ? 'z16' : it.full ? 'x' + it.dur : 'z' + (it.dur > 1 ? it.dur : '');
         else {
-          abc += (it.showAcc ? accS[it.alter] : '') + abcPitch(it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
+          abc += trD(it) + (it.showAcc ? accS[it.alter] : '') + abcPitch(it) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '') + slC(it, sl);
           map.push({ start: st, end: abc.length, id: it.id }); if (lm) ws.push(wTok(it, lm));
         }
         if (it.beatEnd || it.rest) abc += ' ';
@@ -475,7 +523,8 @@ const Engine = (() => {
   /* ---------- Tablatura (bandurria, laúd, guitarra) ----------
      Afinación escrita, de la 6.ª cuerda (grave) a la 1.ª (aguda). El laúd se escribe como la bandurria (suena una octava más grave), así que lleva los mismos trastes.
      La guitarra se escribe una octava más alta de lo que suena: Mi3 La3 Re4 Sol4 Si4 Mi5. */
-  const TUN = { band: { name: 'Bandurria', abbr: 'Band.', open: [56, 61, 66, 71, 76, 81], top: 'La' }, gtr: { name: 'Guitarra', abbr: 'Guit.', open: [52, 57, 62, 67, 71, 76], top: 'Mi' } };
+  /* mid: centro de lo que suele tocar la melodía (escrito): bandurria hacia el Sol5 (1.ª y 2.ª cuerda), guitarra hacia el Do5 */
+  const TUN = { band: { name: 'Bandurria', abbr: 'Band.', open: [56, 61, 66, 71, 76, 81], top: 'La', mid: 79 }, gtr: { name: 'Guitarra', abbr: 'Guit.', open: [52, 57, 62, 67, 71, 76], top: 'Mi', mid: 72 } };
   /* Cada cuerda va en una línea del pentagrama de 6 líneas: de abajo (6.ª) arriba (1.ª) */
   const TAB_L = ['E', 'G', 'B', 'd', 'f', 'a'], TAB_MAXF = 12;
   /* Elige cuerda y traste de cada nota: primera posición, cuerdas al aire y pocos saltos de la mano (programación dinámica).
@@ -484,9 +533,10 @@ const Engine = (() => {
     const T = TUN[inst] || TUN.band, O = T.open, lo = O[0], hi = O[5] + TAB_MAXF;
     const minF = p => { let m = 99; O.forEach(o => { const f = p - o; if (f >= 0 && f <= TAB_MAXF && f < m) m = f; }); return m; };
     let sh = 0, bs = Infinity;
+    const md = median(ev.map(e => e.midi)), Cm = T.mid;
     [0, 12, -12, 24, -24].forEach(s => {
       let out = 0, c = 0; ev.forEach(e => { const p = e.midi + s; if (p < lo || p > hi) out++; else c += minF(p); });
-      const v = out * 50 + c / Math.max(1, ev.length) + Math.abs(s) / 12 * 3; if (v < bs) { bs = v; sh = s; }
+      const v = out * 50 + 0.4 * c / Math.max(1, ev.length) + (isFinite(md) ? Math.abs(md + s - Cm) / 4 : 0) + Math.abs(s) / 12 * 0.5; if (v < bs) { bs = v; sh = s; }
     });
     let folded = 0;
     const P = ev.map(e => { let p = Math.round(e.midi) + sh; if (p < lo || p > hi) { folded++; while (p < lo) p += 12; while (p > hi) p -= 12; } return p; });
@@ -521,7 +571,9 @@ const Engine = (() => {
   function toTab(sc, k, o) {
     const v = sc.voices[k] || { events: [], measures: [] }, plan = tabFrets(v.events, o.inst), T = plan.T, both = o.mode === 'both';
     const q = sc.mt.beat === 6 ? '3/8' : '1/4', qn = t => String(t).replace(/"/g, "'");
-    const clef = o.multi ? (o.part === 'L' ? soloClef(v.events) : o.part === 'T' ? 'treble-8' : o.part === 'B' ? 'bass' : 'treble') : (v.clef || sc.clef || 'treble');
+    /* Si la tablatura va una octava más alta que la voz, el pentagrama de encima también: así dicen lo mismo */
+    const clef = plan.sh > 0 ? 'treble' : o.multi ? (o.part === 'L' ? soloClef(v.events) : o.part === 'T' ? 'treble-8' : o.part === 'B' ? 'bass' : 'treble') : (v.clef || sc.clef || 'treble');
+    const up = m => !plan.sh ? m : Object.assign({}, m, { items: m.items.map(it => it.rest ? it : Object.assign({}, it, { octave: it.octave + plan.sh / 12 })) }), slB = both ? slurSets(v.measures) : null;
     /* Sin «♩ = …» encima de la tablatura sola: la 6.ª línea va por arriba y se montaría con el tempo */
     let abc = `X:1\nT:${(sc.title || ' ').replace(/[\n\r%]/g, ' ')}\nM:${sc.meter}\nL:1/16\n` + (both ? `Q:${q}=${Math.round(sc.bpm)}\n` : '');
     if (both) abc += `%%score {1 2}\nV:1 clef=${clef}${o.name ? ` name="${qn(o.name)}"` : ''}\nV:2 clef=none stafflines=6 stem=down\nK:${sc.key.abc}\n`;
@@ -536,7 +588,7 @@ const Engine = (() => {
     });
     for (let a = 0; a < units.length; a += per) {
       const chunk = units.slice(a, a + per).map(u => Object.assign({}, u.m, { last: u.z === ms.length - 1, n: u.n }));
-      if (both) { const ref = { s: abc + '[V:1] ' }; voiceItems(chunk, clef === 'treble-8', map, ref, null, cht); abc = ref.s + '\n[V:2] '; }
+      if (both) { const ref = { s: abc + '[V:1] ' }; voiceItems(chunk.map(up), clef === 'treble-8', map, ref, null, cht, slB); abc = ref.s + '\n[V:2] '; }
       chunk.forEach(m => {
         if (m.n) { abc += (m.n > 1 ? 'Z' + m.n : 'z' + m.len) + ' ' + (m.last ? '|]' : '| '); return; }
         for (const it of m.items) {
@@ -545,7 +597,7 @@ const Engine = (() => {
           if (it.rest) abc += 'z' + (it.dur > 1 ? it.dur : '');
           else {
             const f = plan.map.get(it.id) || { i: 0, f: 0 };
-            abc += (o.trem && it.dur >= 4 && !it.tieStop ? '!//!' : '') + TAB_L[f.i] + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
+            abc += ((o.trem && it.dur >= 4 && !it.tieStop) || it.fx & 4 ? '!//!' : '') + TAB_L[f.i] + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
             map.push({ start: s0, end: abc.length, id: it.id }); frets.push({ start: s0, end: abc.length, t: String(f.f), c: it.dur >= 8, s: 6 - f.i });
           }
           if (it.beatEnd || it.rest) abc += ' ';
@@ -578,7 +630,7 @@ const Engine = (() => {
     const clefXML = !multi ? (sc.clef === 'bass' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>')
       : { bass: '<sign>F</sign><line>4</line>', 'treble-8': '<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>', treble: '<sign>G</sign><line>2</line>' }[pt.p.part === 'L' ? soloClef(pt.v.events) : pt.p.part === 'B' ? 'bass' : pt.p.part === 'T' ? 'treble-8' : 'treble'];
     x += `<part id="P${pi + 1}">\n`;
-    const ms = pt.v.measures.length ? pt.v.measures : [{ items: [{ rest: true, full: true, dur: sc.mt.len }], len: sc.mt.len }];
+    const ms = pt.v.measures.length ? pt.v.measures : [{ items: [{ rest: true, full: true, dur: sc.mt.len }], len: sc.mt.len }], sl = slurSets(ms);
     ms.forEach((m, k) => {
       const num = sc.pickup > 0 ? k : k + 1;
       x += `<measure number="${num}"${m.pickup ? ' implicit="yes"' : ''}>\n`;
@@ -596,7 +648,7 @@ const Engine = (() => {
         }
         const ties = (it.tieStop ? '<tie type="stop"/>' : '') + (it.tieStart ? '<tie type="start"/>' : '');
         const tied = (it.tieStop ? '<tied type="stop"/>' : '') + (it.tieStart ? '<tied type="start"/>' : '');
-        x += `<note><pitch><step>${it.letter}</step>${it.alter ? `<alter>${it.alter}</alter>` : ''}<octave>${it.octave}</octave></pitch><duration>${it.dur}</duration>${ties}<voice>1</voice><type>${TYPE[it.dur][0]}</type>${TYPE[it.dur][1] ? '<dot/>' : ''}${it.showAcc ? `<accidental>${ACC[it.alter]}</accidental>` : ''}${tied ? `<notations>${tied}</notations>` : ''}${lyricXML(it)}</note>\n`;
+        x += `<note><pitch><step>${it.letter}</step>${it.alter ? `<alter>${it.alter}</alter>` : ''}<octave>${it.octave}</octave></pitch><duration>${it.dur}</duration>${ties}<voice>1</voice><type>${TYPE[it.dur][0]}</type>${TYPE[it.dur][1] ? '<dot/>' : ''}${it.showAcc ? `<accidental>${ACC[it.alter]}</accidental>` : ''}${(() => { const nt = tied + (slO(it, sl) ? '<slur type="start" number="1"/>' : '') + (slC(it, sl) ? '<slur type="stop" number="1"/>' : '') + (it.fx & 4 ? '<ornaments><tremolo type="single">2</tremolo></ornaments>' : ''); return nt ? `<notations>${nt}</notations>` : ''; })()}${lyricXML(it)}</note>\n`;
       }
       if (k === ms.length - 1) x += '<barline location="right"><bar-style>light-heavy</bar-style></barline>\n';
       x += '</measure>\n';
@@ -818,8 +870,8 @@ function makeCopy() {
   say('Copia guardada en «Mis partituras»: esta sí la puedes cambiar.');
 }
 function ownScore() { if (st.demo) { st.demo = false; const sp = q('#pt-sample'); if (sp) sp.hidden = true; } }
-function pushUndo() { pr.res = null; ownScore(); st.undo.push(JSON.stringify({ v: st.voices.map(v => ({ n: v.notes, w: v.wpos })), ch: st.chords || [] })); if (st.undo.length > 80) st.undo.shift(); }
-function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ? u : u.v; if (a.length === st.voices.length) a.forEach((x, k) => { st.voices[k].notes = x.n; st.voices[k].wpos = x.w; }); if (!Array.isArray(u)) st.chords = u.ch || []; }
+function pushUndo() { pr.res = null; ownScore(); st.undo.push(JSON.stringify({ v: st.voices.map(v => ({ n: v.notes, w: v.wpos, l: v.lyr || '' })), ch: st.chords || [] })); if (st.undo.length > 80) st.undo.shift(); }
+function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ? u : u.v; if (a.length === st.voices.length) a.forEach((x, k) => { st.voices[k].notes = x.n; st.voices[k].wpos = x.w; if (x.l != null) st.voices[k].lyr = x.l; }); if (!Array.isArray(u)) st.chords = u.ch || []; }
 /* Escribir a mano: figura elegida (en semicorcheas), puntillo y alteración para la próxima nota */
 const wst = { on: false, fig: 4, dot: false, acc: null };
 const hasHand = () => st.voices.some(v => v.notes.some(n => n.hand && !n.deleted));
@@ -920,14 +972,15 @@ function markup() {
         FIGS.map(([d, t]) => '<button type="button" class="pt-wb" data-efig="' + d + '" title="' + t + '" aria-label="' + t + '">' + figSVG(d) + '</button>').join('') +
         '<button type="button" class="pt-wb" id="pt-edot" title="Puntillo: la nota dura la mitad más" aria-label="Puntillo">•<span>Puntillo</span></button></div>' +
       '<div class="pt-drow" id="pt-nrow" hidden>' +
-        [['up', '↑ ½ tono', 'Subir medio tono'], ['down', '↓ ½ tono', 'Bajar medio tono'], ['longer', 'Más larga', ''], ['shorter', 'Más corta', ''], ['rest', 'Cambiar por silencio', ''], ['del', 'Borrar', '']].map(([k, t, a]) => '<button class="btn ghost sm" type="button" data-pted="' + k + '"' + (a ? ' aria-label="' + a + '" title="' + a + '"' : '') + (k === 'rest' ? ' hidden' : '') + '>' + t + '</button>').join('') +
+        [['up', '↑ ½ tono', 'Subir medio tono'], ['down', '↓ ½ tono', 'Bajar medio tono'], ['tie', '⌒ Ligar', 'Ligar con la nota siguiente'], ['longer', 'Más larga', ''], ['shorter', 'Más corta', ''], ['rest', 'Cambiar por silencio', ''], ['del', 'Borrar', '']].map(([k, t, a]) => '<button class="btn ghost sm" type="button" data-pted="' + k + '"' + (a ? ' aria-label="' + a + '" title="' + a + '"' : '') + (k === 'rest' ? ' hidden' : '') + '>' + t + '</button>').join('') +
         '<label class="pt-esyl" id="pt-esylw" hidden>Sílaba <input type="text" id="pt-esyl" maxlength="24" autocomplete="off" spellcheck="false"></label>' +
       '</div>' +
       '<div class="pt-drow" id="pt-mrow" hidden>' +
         '<button class="btn ghost sm" type="button" id="pt-mwrite">' + PEN + 'Escribir aquí</button><button class="btn sm" type="button" id="pt-mcopy">Copiar</button><button class="btn ghost sm" type="button" id="pt-mpaste" disabled>Pegar encima</button>' +
         '<button class="btn ghost sm" type="button" id="pt-mrep" title="Mete una copia justo detrás">Repetir</button><button class="btn ghost sm" type="button" id="pt-mend">Añadir al final</button>' +
+        '<button class="btn ghost sm" type="button" id="pt-m8u" title="Subir una octava las notas de estos compases">8ª ↑</button><button class="btn ghost sm" type="button" id="pt-m8d" title="Bajar una octava las notas de estos compases">8ª ↓</button>' +
         '<button class="btn ghost sm" type="button" id="pt-mclear" title="Deja estos compases en silencio">Vaciar</button><button class="btn ghost sm" type="button" id="pt-mdelm" title="Quita estos compases en todas las voces">Quitar</button>' +
-        '<span class="pt-mext"><button class="btn ghost sm" type="button" id="pt-mless" aria-label="Un compás menos">−</button><button class="btn ghost sm" type="button" id="pt-mmore" aria-label="Un compás más">＋ compás</button></span>' +
+        '<span class="pt-mext"><button class="btn ghost sm" type="button" id="pt-mless" aria-label="Un compás menos">−</button><button class="btn ghost sm" type="button" id="pt-mmore" aria-label="Un compás más">＋ compás</button><button class="btn ghost sm" type="button" id="pt-mallm" title="Elegir todos los compases">Todos</button></span>' +
         '<label class="pt-mall"><input type="checkbox" id="pt-mallv"> Todas las voces</label>' +
       '</div>' +
       '<div class="pt-sndp" id="pt-sndp" hidden><button class="btn ghost sm" type="button" id="pt-snd" title="Cambiar el instrumento">Suena: </button>' +
@@ -1428,7 +1481,7 @@ function paintView() {
   if (!tb || off) { inf.hidden = true; return; }
   const multi = isMulti();
   let t = (multi ? 'Tablatura de la voz «' + vLabel(tb.k) + '». ' : '') + 'Cada línea es una cuerda (arriba la 1.ª, ' + tb.T.top + ') y el número es el traste.';
-  if (st.tinst === 'band' && tb.sh) t += ' Va ' + (Math.abs(tb.sh) === 12 ? 'una octava' : 'dos octavas') + (tb.sh > 0 ? ' más aguda' : ' más grave') + ' que la voz, para que quepa en la bandurria.';
+  if (tb.sh) t += ' Va ' + (Math.abs(tb.sh) === 12 ? 'una octava' : 'dos octavas') + (tb.sh > 0 ? ' más aguda' : ' más grave') + ' que la voz, ' + (tb.sh > 0 ? 'en las cuerdas agudas, que es donde suena la melodía en la ' + (st.tinst === 'band' ? 'bandurria' : 'guitarra') : 'para tocarla en la zona cómoda del mástil') + '.';
   if (tb.folded) t += ' ' + (tb.folded > 1 ? tb.folded + ' notas no cabían y van' : 'Una nota no cabía y va') + ' en otra octava.';
   if (multi) t += ' Para otra voz, tócala arriba.';
   inf.textContent = t; inf.hidden = false;
@@ -1538,6 +1591,7 @@ function markSel() {
   qq('[data-pted]').forEach(b => { b.disabled = !n; });
   q('#pt-nrow').hidden = !n; paintMsel();
   const rb = q('[data-pted="rest"]'); if (rb) rb.hidden = !(n && n.hand);
+  const tb = q('[data-pted="tie"]'); if (tb) { const off = n && n.fx & 8; tb.textContent = off ? 'Quitar ligadura' : '⌒ Ligar'; tb.title = off ? 'Quitar la ligadura que empieza en esta nota' : 'Ligar con la nota siguiente'; }
   const sy = n ? sylOfSel() : null, sw = q('#pt-esylw'), si = q('#pt-esyl');
   if (sw) { sw.hidden = !sy || sy.k === 'none'; if (sy && sy.k !== 'none' && document.activeElement !== si) { si.value = sy.k === 'syl' ? sy.t : sy.k === 'ext' ? '_' : '*'; si.disabled = sy.k !== 'syl'; si.title = sy.k === 'syl' ? '' : 'Esta nota alarga la sílaba anterior (o no lleva sílaba): cámbialo en «Letra».'; } }
   const ev = n ? evOf(st.cur, n.id) : null, dur = ev ? ev.e - ev.s : 0;
@@ -1607,8 +1661,39 @@ const ED = {
   longer: n => { const ev = evOf(st.cur, n.id); return ev ? setDur(n, ev.e - ev.s + st.grid) : false; },
   shorter: n => { const ev = evOf(st.cur, n.id); return ev && ev.e - ev.s > st.grid ? setDur(n, ev.e - ev.s - st.grid) : false; },
   rest: n => { n.deleted = true; st.sel = null; },
-  del: n => { if (n.hand) rippleDelete(n); else { n.deleted = true; st.sel = null; } }
+  del: n => { if (n.hand) rippleDelete(n); else { n.deleted = true; st.sel = null; } },
+  tie: n => tieNext(n)
 };
+/* Ligar la nota elegida con la siguiente de su voz. Si es la misma nota, las dos pasan a ser una sola (ligadura de unión: la app
+   la escribe con su figura o con la ligadura que haga falta). Si es otra nota, ligadura de expresión; tocando la última y otra vez
+   «Ligar», abarca una nota más. En una nota donde empieza una ligadura, el botón la quita. */
+function tieNext(n) {
+  const evs = st.sc && st.sc.voices[st.cur] ? st.sc.voices[st.cur].events : [], i = evs.findIndex(e => e.id === n.id);
+  const noteOf = e => e && st.notes.find(x => x.id === e.id && !x.deleted);
+  if (n.fx & 8) {
+    const m = evs.slice(i + 1).map(noteOf).find(x => x && x.fx & 16);
+    n.fx &= ~8; if (m) m.fx &= ~16; say('Ligadura quitada.'); return;
+  }
+  const e = evs[i], nx = evs[i + 1], m = noteOf(nx);
+  if (!e || !m) { say('No hay ninguna nota detrás para ligarla.'); return false; }
+  if (nx.s > e.e) { say('Entre las dos notas hay un silencio: así no se pueden ligar.'); return false; }
+  if (Math.round(m.midi) === Math.round(n.midi)) {
+    const gone = lyrDrop(st.cur, i + 1);
+    n.end = m.end; n.exact = n.exact || m.exact; n.fx = (n.fx || 0) | ((m.fx || 0) & 28); m.deleted = true;
+    say('Notas ligadas: ahora suenan como una sola.' + (gone ? ' La sílaba «' + gone + '» de la segunda se ha quitado.' : ''));
+    return;
+  }
+  if (n.fx & 16) { n.fx &= ~16; m.fx = (m.fx || 0) | 16; say('La ligadura llega ahora hasta la nota siguiente.'); return; }
+  n.fx = (n.fx || 0) | 8; m.fx = (m.fx || 0) | 16;
+  say('Ligadura puesta. Para que abarque más notas, toca la última y pulsa otra vez «Ligar».');
+}
+/* Quita de la letra de la voz k la sílaba (o «_», «*») que tocaba a la nota número idx */
+function lyrDrop(k, idx) {
+  const v = st.voices[k]; if (!v || !v.lyr) return '';
+  const t = lyrTokens(v.lyr)[idx]; if (!t) return '';
+  v.lyr = (v.lyr.slice(0, t.a) + v.lyr.slice(t.b)).replace(/-{2,}/g, '-').replace(/(^|\s)-+/g, '$1').replace(/-+(?=\s|$)/g, '').replace(/[ \t]{2,}/g, ' ');
+  return t.k === 'syl' ? t.t : '';
+}
 function edit(k) {
   const n = st.notes.find(n => n.id === st.sel && !n.deleted); if (!n) return;
   pushUndo(); if (ED[k](n) === false) { st.undo.pop(); return; }
@@ -1968,7 +2053,7 @@ function paintMsel() {
   const nM = st.sc && st.sc.voices[m.k] ? st.sc.voices[m.k].measures.length : 0;
   if (m.a >= nM) { st.msel = null; if (row) row.hidden = true; return; }
   if (m.b >= nM) m.b = nM - 1;
-  q('#pt-mmore').disabled = m.b >= nM - 1; q('#pt-mless').disabled = m.b <= m.a;
+  q('#pt-mmore').disabled = m.b >= nM - 1; q('#pt-mless').disabled = m.b <= m.a; q('#pt-mallm').disabled = m.a === 0 && m.b >= nM - 1;
   const br = box.getBoundingClientRect(), ks = mAll() ? st.voices.map((v, i) => i) : [m.k];
   const vis = new Set(ks.map(k => st.lay && st.lay.order ? st.lay.order.indexOf(k) : 0));
   qq('#pt-score .abcjs-staff').forEach(g => {
@@ -2006,12 +2091,21 @@ function clearRange(k, A, Z) {
 }
 function putClip(k, cv, at) {
   const v = st.voices[k], s16 = s16Now(), o = gridOrigin();
-  cv.forEach(c => v.notes.push({ id: st.nextId++, start: o + (at + c.s) * s16 + 0.002, end: o + (at + c.e) * s16 - 0.002, midi: c.midi, exact: true, hand: true }));
+  cv.forEach(c => v.notes.push({ id: st.nextId++, start: o + (at + c.s) * s16 + 0.002, end: o + (at + c.e) * s16 - 0.002, midi: c.midi, exact: true, hand: true, fx: c.fx || 0 }));
   v.wpos = Math.max(v.wpos || 0, at + Math.max(0, ...cv.map(c => c.e)));
 }
 function grab(m) {
   const [A, Z] = mRange(m.k, m.a, m.b), ks = mAll() ? st.voices.map((v, i) => i) : [m.k];
-  return { n: m.b - m.a + 1, len: Z - A, all: mAll(), ch: mAll() ? (st.chords || []).map(c => ({ p: chPos(c) - A, r: c.r, q: c.q, f: c.f })).filter(c => c.p >= 0 && c.p < Z - A) : [], voices: ks.map(k => ({ k, notes: st.sc.voices[k].events.filter(e => e.s >= A && e.s < Z).map(e => ({ s: e.s - A, e: Math.min(e.e, Z) - A, midi: e.midi - st.transpose })) })) };
+  return { n: m.b - m.a + 1, len: Z - A, all: mAll(), ch: mAll() ? (st.chords || []).map(c => ({ p: chPos(c) - A, r: c.r, q: c.q, f: c.f })).filter(c => c.p >= 0 && c.p < Z - A) : [], voices: ks.map(k => ({ k, notes: st.sc.voices[k].events.filter(e => e.s >= A && e.s < Z).map(e => ({ s: e.s - A, e: Math.min(e.e, Z) - A, midi: e.midi - st.transpose, fx: (e.fx || 0) & 4 })) })) };
+}
+/* Sube o baja una octava las notas que empiezan en los compases elegidos (en esta voz o en todas) */
+function mOct(d) {
+  const m = st.msel; if (!m || !st.sc) return;
+  const [A, Z] = mRange(m.k, m.a, m.b), ks = mAll() ? st.voices.map((v, i) => i) : [m.k];
+  const ids = new Set(); ks.forEach(k => (st.sc.voices[k] ? st.sc.voices[k].events : []).forEach(e => { if (e.s >= A && e.s < Z) ids.add(e.id); }));
+  if (!ids.size) { say('En estos compases no hay notas.'); return; }
+  pushUndo(); ks.forEach(k => st.voices[k].notes.forEach(n => { if (!n.deleted && ids.has(n.id)) n.midi += d; }));
+  render(); markSel(); say(ids.size + (ids.size === 1 ? ' nota' : ' notas') + (d > 0 ? ' una octava más aguda' : ' una octava más grave') + '.');
 }
 function mCopy() {
   const m = st.msel; if (!m) return;
@@ -3117,7 +3211,7 @@ const DOCK = 'neshama-partitura-doc', LIBK = 'neshama-partitura-lib';
 function docOf() {
   return { v: 2, lock: !!st.lock, ch: (st.chords || []).map(c => [+c.t.toFixed(4), c.r, c.q || '', c.f || 0]), title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, cur: st.cur,
     voices: st.voices.map(v => ({ p: v.part, s: +(v.shift || 0).toFixed(3), d: +(v.duration || 0).toFixed(2), w: v.wpos || 0, l: (v.lyr || '').slice(0, 6000),
-      n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0)]) })) };
+      n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0) | ((n.fx || 0) & 28)]) })) };
 }
 /* Lee una partitura guardada (formato nuevo v2 o el antiguo v1) y la deja abierta */
 function applyDoc(d) {
@@ -3125,8 +3219,8 @@ function applyDoc(d) {
   const fin = x => isFinite(x) ? +x : null;
   const voices = d.voices.slice(0, MAXV).map(v => {
     const part = PARTS[v.p || v.part] ? (v.p || v.part) : 'S';
-    const raw = Array.isArray(v.n) ? v.n.map(a => ({ start: fin(a[0]), end: fin(a[1]), midi: fin(a[2]), exact: !!(a[3] & 1), hand: !!(a[3] & 2) }))
-      : (v.notes || []).map(n => ({ start: fin(n.start), end: fin(n.end), midi: fin(n.midi), exact: !!n.exact, hand: !!n.hand }));
+    const raw = Array.isArray(v.n) ? v.n.map(a => ({ start: fin(a[0]), end: fin(a[1]), midi: fin(a[2]), exact: !!(a[3] & 1), hand: !!(a[3] & 2), fx: (a[3] | 0) & 28 }))
+      : (v.notes || []).map(n => ({ start: fin(n.start), end: fin(n.end), midi: fin(n.midi), exact: !!n.exact, hand: !!n.hand, fx: (n.fx | 0) & 28 }));
     return Object.assign(newVoice(part), { shift: +(v.s != null ? v.s : v.shift) || 0, duration: +(v.d != null ? v.d : v.duration) || 0, wpos: +(v.w != null ? v.w : v.wpos) || 0,
       lyr: typeof (v.l != null ? v.l : v.lyr) === 'string' ? String(v.l != null ? v.l : v.lyr).slice(0, 6000) : '',
       notes: raw.filter(n => n.start != null && n.end != null && n.midi != null && n.end > n.start && n.midi > 10 && n.midi < 120) });
@@ -3333,7 +3427,9 @@ function bind() {
   qq('[data-cq]').forEach(b => b.onclick = () => setQual(b.dataset.cq));
   qq('[data-cn]').forEach(b => b.onclick = () => { try { S.cfg.nota = b.dataset.cn; saveCfg(); } catch (e) {} render(); paintCbar(); });
   q('#pt-mwrite').onclick = writeHere; q('#pt-mcopy').onclick = mCopy; q('#pt-mpaste').onclick = mPaste; q('#pt-mrep').onclick = mRepeat; q('#pt-mend').onclick = mAppend; q('#pt-mclear').onclick = mClear; q('#pt-mdelm').onclick = mDelete;
-  q('#pt-mmore').onclick = () => { if (st.msel) { st.msel.b++; markSel(); } }; q('#pt-mless').onclick = () => { if (st.msel && st.msel.b > st.msel.a) { st.msel.b--; markSel(); } };
+  q('#pt-mmore').onclick = () => { if (st.msel) { st.msel.b++; markSel(); } };
+  q('#pt-mallm').onclick = () => { const m = st.msel; if (!m || !st.sc || !st.sc.voices[m.k]) return; m.a = 0; m.b = st.sc.voices[m.k].measures.length - 1; markSel(); };
+  q('#pt-m8u').onclick = () => mOct(12); q('#pt-m8d').onclick = () => mOct(-12); q('#pt-mless').onclick = () => { if (st.msel && st.msel.b > st.msel.a) { st.msel.b--; markSel(); } };
   q('#pt-mallv').onchange = () => { if (st.msel) st.msel.all = mAll(); markSel(); };
   q('#pt-wundo').onclick = () => q('#pt-undo').click();
   q('#pt-wset').onclick = () => { const w = q('#pt-wsets'), o = w.hidden; w.hidden = !o; q('#pt-wset').setAttribute('aria-expanded', String(o)); };
