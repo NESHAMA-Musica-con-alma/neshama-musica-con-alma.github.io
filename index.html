@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3ede3">
 <script>try{var c=JSON.parse(localStorage.getItem('neshama-oido-cfg')||'{}');document.documentElement.dataset.skin=c.skin||'light';}catch(e){document.documentElement.dataset.skin='light';}</script>
 <title>Neshamá · Música con alma</title>
-<meta name="description" content="Juegos de oído, ritmo y lectura, acordes y afinador del grupo Neshamá.">
+<meta name="description" content="Juegos de oído, ritmo y lectura, acordes, afinador y metrónomo del grupo Neshamá.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -679,6 +679,51 @@ table.adv{min-width:460px}
 .tu-step b{font-variant-numeric:tabular-nums;min-width:60px;text-align:center}
 .tu-priv{display:flex;gap:6px;align-items:flex-start;margin:6px 0 0}
 .tu-priv svg{flex:none;margin-top:3px}
+/* Afinador | Metrónomo */
+.tl-seg{margin-bottom:12px}
+.tl-seg button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:15px;padding:10px 6px}
+.tl-seg svg{width:19px;height:19px;flex:none}
+/* Metrónomo */
+.mt-card{gap:4px;padding:14px 14px 16px}
+.mt-card.fl{animation:mtfl .28s ease-out}
+@keyframes mtfl{from{box-shadow:inset 0 0 0 3px var(--gold)}to{box-shadow:inset 0 0 0 3px transparent}}
+.mt-name{margin:0;font:900 30px/1.1 var(--display);color:var(--gold-text)}
+.mt-gl{margin:0;color:var(--muted);font-weight:600;font-size:14.5px;min-height:1.3em}
+.mt-bpm{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 0}
+.mt-pm{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--ink-2);font:800 28px/1 var(--display);color:var(--text);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:none}
+.mt-pm:active{background:var(--panel);box-shadow:inset 0 0 0 2px var(--gold)}
+.mt-num{display:grid;justify-items:center;cursor:text}
+.mt-num input{width:3.3ch;font:900 66px/1 var(--display);text-align:center;border:0;border-bottom:2px dashed transparent;border-radius:0;background:none;color:var(--text);padding:0 0 2px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.mt-num input:focus{outline:none;border-bottom-color:var(--gold)}
+.mt-num input::-webkit-outer-spin-button,.mt-num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mt-num small{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+.mt-unit{margin:0;font-size:14px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px}
+.mt-unit svg{height:17px;width:auto;margin-top:-3px}
+.mt-sl{width:min(100%,340px);accent-color:var(--gold);margin:8px 0 2px;height:28px}
+.mt-dots{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
+.mt-d{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--ink-2);cursor:pointer;display:grid;place-items:center;padding:0;transition:background .05s,transform .05s,border-color .05s}
+.mt-d i{box-sizing:border-box;width:12px;height:12px;border-radius:50%;background:var(--muted)}
+.mt-d.a2 i{width:20px;height:20px;background:var(--gold)}
+.mt-d.a0 i{background:none;border:2px dashed var(--muted)}
+.mt-d.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 32%,var(--ink-2));transform:scale(1.14)}
+.mt-go{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mt-play{min-width:150px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.mt-play svg{width:18px;height:18px}
+.mt-tap{display:grid;justify-items:center;gap:0;padding:8px 18px;min-width:150px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mt-tap b{font-size:15px}.mt-tap small{font-size:12px;color:var(--muted);font-weight:600;min-height:1.2em}
+.mt-tap.hit{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.mt-h{font:800 15px var(--display);margin:4px 0 8px}
+.dk-b .mt-h~.mt-h{margin-top:16px}
+.mt-ts{margin-bottom:0}
+.mt-sub{margin:0}
+.mt-sub button{display:grid;justify-items:center;align-content:center;gap:3px;padding:7px 2px;min-height:54px}
+.mt-sub small{font-size:11.5px;font-weight:700}
+.mt-snd{margin:0}
+.mt-help{margin:10px 0 0}
+.mt-tempos{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px}
+.mt-tempos button{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--ink-2);color:var(--text);font-weight:700;font-size:14.5px;cursor:pointer;text-align:left}
+.mt-tempos small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt-tempos button[aria-pressed="true"]{border-color:var(--gold);background:var(--panel);box-shadow:inset 0 0 0 1px var(--gold)}
 .inst-tip{display:grid;gap:6px;background:var(--banner-bg);border:1px solid var(--banner-line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
 .inst-tip p{margin:0;font-size:14px}.inst-tip .link{justify-self:start}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -1745,7 +1790,7 @@ async function tuStart(){
     if(!st){TU.busy=false;TU.err=tuMicErr(e);renderTuner();return;}
   }
   TU.busy=false;
-  if(VIEW!=='afinar'||document.hidden){st.getTracks().forEach(t=>t.stop());renderTuner();return;}
+  if(VIEW!=='afinar'||mtTool()!=='tu'||document.hidden){st.getTracks().forEach(t=>t.stop());renderTuner();return;}
   if(c.state!=='running')c.resume().catch(()=>{});
   TU.st=st;TU.src=c.createMediaStreamSource(st);TU.an=c.createAnalyser();TU.an.smoothingTimeConstant=0;
   TU.sink=c.createGain();TU.sink.gain.value=0;TU.src.connect(TU.an);TU.an.connect(TU.sink);TU.sink.connect(c.destination);
@@ -1834,6 +1879,7 @@ function tuRef(m){
 
 function renderTuner(){
   const v=$('#v-afinar');if(!v)return;
+  if(mtTool()==='mt'){renderMetro();return;}
   const {i,I,o}=tuSel(),N=names();
   const inst='<div class="tu-insts">'+Object.keys(TUNS).map(k=>'<button type="button" data-ti="'+k+'" aria-pressed="'+(k===i)+'">'+TUNS[k].t+'</button>').join('')+'</div>';
   const opts=I.opts&&I.opts.length>1?'<div class="seg tu-opts">'+I.opts.map(x=>'<button type="button" data-to="'+x.k+'" aria-selected="'+(x===o)+'">'+esc(x.t)+'</button>').join('')+'</div>':'';
@@ -1848,7 +1894,7 @@ function renderTuner(){
   const help=o?'Toca una cuerda de la pantalla para oír su nota y fijarla. Con «Automático», el afinador reconoce solo la cuerda que suena.':'Toca una nota para oírla.';
   const mic=TU.on?'<button class="btn ghost sm" type="button" id="tu-off">Apagar el micrófono</button>'
     :'<button class="btn" type="button" id="tu-on"'+(TU.busy?' disabled':'')+'><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>'+(TU.busy?'Abriendo…':'Activar el micrófono')+'</button>';
-  v.innerHTML='<h1 class="vh">Afinador</h1>'+inst+opts+(o&&o.d?'<p class="muted small tu-d">'+esc(o.d)+'</p>':'')+
+  v.innerHTML=toolSeg()+inst+opts+(o&&o.d?'<p class="muted small tu-d">'+esc(o.d)+'</p>':'')+
     '<div class="dk-tu"><section class="tu-card" id="tu-card" data-st="idle">'+gauge+
       '<div class="tu-read"><b id="tu-name">—</b><span id="tu-cents" class="tu-cents"></span></div><p class="tu-sub" id="tu-sub"></p><p class="tu-hint" id="tu-hint" aria-live="polite"></p><p class="tu-hz" id="tu-hz"></p>'+
       '<div class="tu-lv" aria-hidden="true"><i id="tu-lvl"></i></div>'+
@@ -1865,12 +1911,211 @@ function renderTuner(){
   $$('#v-afinar [data-a4]').forEach(b=>b.onclick=()=>{S.cfg.a4=Math.max(430,Math.min(450,tuA4()+(+b.dataset.a4)));saveCfg();TU.cur=null;TU.hist=[];renderTuner();});
   const on=$('#tu-on');if(on)on.onclick=tuStart;
   const off=$('#tu-off');if(off)off.onclick=()=>{tuStop();renderTuner();};
-  tuDoneTxt();tuShow(performance.now());
+  wireToolSeg();tuDoneTxt();tuShow(performance.now());
 }
+
+/* --- Pestaña «Afinar»: Afinador | Metrónomo --- */
+const mtTool=()=>S.cfg.tool==='mt'?'mt':'tu';
+const ICO_FORK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v7a4 4 0 0 0 8 0V2"/><path d="M12 13v9M9.5 22h5"/></svg>';
+const ICO_METRO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5l4.5 18H5z"/><path d="M6.5 15h11"/><path d="M12 15l5-9"/><circle cx="17" cy="6" r="1.4" fill="currentColor"/></svg>';
+function toolSeg(){const t=mtTool();
+  return '<h1 class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">'+(t==='mt'?'Metrónomo':'Afinador')+'</h1>'+
+    '<div class="seg tl-seg"><button type="button" data-tool="tu" aria-pressed="'+(t==='tu')+'">'+ICO_FORK+'Afinador</button><button type="button" data-tool="mt" aria-pressed="'+(t==='mt')+'">'+ICO_METRO+'Metrónomo</button></div>';}
+function wireToolSeg(){$$('#v-afinar [data-tool]').forEach(b=>b.onclick=()=>{const k=b.dataset.tool;if(k===mtTool())return;
+  S.cfg.tool=k;saveCfg();if(k==='mt'){tuStop();tuRefStop();}else mtStop();renderTuner();});}
+
+/* ============ Metrónomo ============
+   Los clics se programan un poco antes en el reloj de la tarjeta de sonido: así no se adelantan ni se atrasan aunque el móvil vaya cargado.
+   La luz de los tiempos sigue al sonido, descontando lo que tarda en salir por el altavoz. */
+const MT_MIN=30,MT_MAX=250;
+/* [desde, nombre, qué significa, valor típico]: cada nombre vale hasta el siguiente */
+const MT_TEMPOS=[[30,'Grave','Muy lento y solemne',35],[40,'Largo','Muy lento y amplio',46],[52,'Lento','Despacio',56],[60,'Larghetto','Algo menos lento que el largo',63],
+  [66,'Adagio','Lento y tranquilo',70],[76,'Andante','Al paso, como caminando',92],[108,'Moderato','Ni rápido ni lento',112],[120,'Allegro','Rápido y alegre',132],
+  [156,'Vivace','Vivo, con energía',164],[176,'Presto','Muy rápido',184],[200,'Prestissimo','Lo más rápido posible',208]];
+const mtTempoI=b=>{let r=0;MT_TEMPOS.forEach((t,i)=>{if(b>=t[0])r=i;});return r;};
+const mtRange=i=>{const n=MT_TEMPOS[i+1];return MT_TEMPOS[i][0]+'–'+(n?n[0]-1:MT_MAX);};
+/* Compases: b = tiempos por compás; c = compás compuesto (el pulso es la negra con puntillo) */
+const MT_TS=[{k:'1',t:'Sin compás',b:1},{k:'2/4',b:2},{k:'3/4',b:3},{k:'4/4',b:4},{k:'6/8',b:2,c:1},{k:'12/8',b:4,c:1}];
+const MT_SND={clic:'Clic',madera:'Madera',bip:'Pitido'};
+/* Icono de figuras: n notas, barras, puntillo, «3» de tresillo */
+function mtIco(n,beams,dot,tri){
+  const sm=n>4,sp=sm?6.4:9,w=Math.round(11+(n-1)*sp+(dot?6:0)),y0=tri?8:3,stems=[];
+  let s='<svg viewBox="0 0 '+w+' 24" width="'+w+'" height="24" fill="currentColor" aria-hidden="true">';
+  for(let i=0;i<n;i++){const x=4.6+i*sp,sx=x+(sm?2.7:3.5);stems.push(sx);
+    s+='<ellipse cx="'+x.toFixed(1)+'" cy="19.5" rx="'+(sm?3.1:4)+'" ry="'+(sm?2.4:2.9)+'" transform="rotate(-22 '+x.toFixed(1)+' 19.5)"/><rect x="'+(sx-0.7).toFixed(1)+'" y="'+y0+'" width="1.4" height="'+(19-y0)+'"/>';}
+  if(n>1)for(let k=0;k<beams;k++)s+='<rect x="'+(stems[0]-0.7).toFixed(1)+'" y="'+(y0+k*3.6)+'" width="'+(stems[n-1]-stems[0]+1.4).toFixed(1)+'" height="2.4"/>';
+  if(dot)s+='<circle cx="'+(stems[n-1]+4).toFixed(1)+'" cy="19" r="1.6"/>';
+  if(tri)s+='<text x="'+((stems[0]+stems[n-1])/2).toFixed(1)+'" y="6" font-size="7.5" font-weight="800" text-anchor="middle" font-family="system-ui,sans-serif">3</text>';
+  return s+'</svg>';
+}
+const MT_SUBS={s:[[1,'Negras',()=>mtIco(1,0)],[2,'Corcheas',()=>mtIco(2,1)],[3,'Tresillos',()=>mtIco(3,1,0,1)],[4,'Semicorcheas',()=>mtIco(4,2)]],
+  c:[[1,'Pulso',()=>mtIco(1,0,1)],[3,'Corcheas',()=>mtIco(3,1)],[6,'Semicorcheas',()=>mtIco(6,2)]]};
+const MT={on:false,next:0,i:0,timer:0,raf:0,q:[],nodes:[],taps:[],tapT:0,wl:null,hold:0,sv:0,bufs:null};
+const mtTs=m=>MT_TS.find(t=>t.k===m.ts)||MT_TS[3];
+const mtAccDef=T=>Array.from({length:T.b},(_,i)=>T.b>1&&i===0?2:1);
+function mtCfg(){
+  if(!S.cfg.met||typeof S.cfg.met!=='object')S.cfg.met={};
+  const m=S.cfg.met;
+  m.bpm=Math.round(+m.bpm);if(!(m.bpm>=MT_MIN&&m.bpm<=MT_MAX))m.bpm=92;
+  if(!MT_TS.some(t=>t.k===m.ts))m.ts='4/4';
+  const T=mtTs(m),subs=MT_SUBS[T.c?'c':'s'].map(x=>x[0]);if(!subs.includes(m.sub))m.sub=T.c?3:1;
+  if(!MT_SND[m.snd])m.snd='clic';
+  if(!Array.isArray(m.acc)||m.acc.length!==T.b||m.acc.some(a=>a!==0&&a!==1&&a!==2))m.acc=mtAccDef(T);
+  return m;
+}
+function mtSave(){clearTimeout(MT.sv);MT.sv=setTimeout(saveCfg,300);}
+/* Sonidos: «hi» para el primer tiempo, «lo» para los demás y las subdivisiones (más flojas) */
+function mtBufs(k){
+  const c=AU.ctx;if(!MT.bufs||MT.bufs.c!==c)MT.bufs={c};
+  if(MT.bufs[k])return MT.bufs[k];
+  const sr=c.sampleRate,mk=(dur,fn)=>{const N=Math.floor(sr*dur),b=c.createBuffer(1,N,sr),d=b.getChannelData(0);fn(d,N);let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(d[i]));const g=0.8/(pk||1);for(let i=0;i<N;i++)d[i]*=g;return b;};
+  let r;
+  if(k==='madera'){const w=f=>mk(0.1,(d,N)=>{for(let i=0;i<N;i++){const t=i/sr;d[i]=(Math.sin(2*Math.PI*f*t)+0.5*Math.sin(2*Math.PI*f*2.76*t)*Math.exp(-t*70))*Math.exp(-t*50)+(t<0.0015?(Math.random()*2-1)*0.6*(1-t/0.0015):0);}});r={hi:w(1300),lo:w(900)};}
+  else if(k==='bip'){const w=f=>mk(0.075,(d,N)=>{const a=Math.floor(sr*0.003),z=Math.floor(sr*0.015);for(let i=0;i<N;i++){const e=i<a?i/a:i>N-z?(N-i)/z:1;d[i]=Math.sin(2*Math.PI*f*i/sr)*e;}});r={hi:w(1760),lo:w(880)};}
+  else{ensureDrums();r={hi:AU.drums.tickHi,lo:AU.drums.tick};}
+  return MT.bufs[k]=r;
+}
+function mtClick(t,lvl,m){
+  const c=AU.ctx,B=mtBufs(m.snd),s=c.createBufferSource(),g=c.createGain();
+  s.buffer=lvl===2?B.hi:B.lo;g.gain.value=(lvl===2?1:lvl===1?0.72:0.34)*(m.snd==='bip'?0.5:1);
+  s.connect(g);g.connect(AU.ticks);s.start(t);MT.nodes.push({s,t});
+}
+function mtPump(){
+  if(!MT.on||!AU.ctx)return;
+  const c=AU.ctx,m=mtCfg(),T=mtTs(m),ahead=document.hidden?1.6:0.15,now=c.currentTime;
+  if(MT.next<now-0.03)MT.next=now+0.05; /* el móvil se ha dormido: no se recuperan los clics perdidos */
+  while(MT.next<now+ahead){
+    const k=MT.i%(T.b*m.sub),beat=Math.floor(k/m.sub),sb=k%m.sub,lvl=sb?0.5:m.acc[beat];
+    if(lvl)mtClick(MT.next,lvl,m);
+    MT.q.push({t:MT.next,beat,sb});
+    MT.next+=60/(m.bpm*m.sub);MT.i++;
+  }
+  if(MT.q.length>400)MT.q.splice(0,MT.q.length-400);
+  MT.nodes=MT.nodes.filter(n=>n.t>now-0.3);
+}
+function mtDraw(){
+  MT.raf=requestAnimationFrame(mtDraw);
+  const c=AU.ctx;if(!c)return;
+  const now=c.currentTime-(c.outputLatency||c.baseLatency||0);
+  let ev=null;while(MT.q.length&&MT.q[0].t<=now)ev=MT.q.shift();
+  if(ev&&ev.sb===0)mtBeat(ev.beat);
+}
+function mtBeat(b){
+  $$('#mt-dots .mt-d').forEach(d=>d.classList.toggle('on',+d.dataset.b===b));
+  if(b===0){const cd=document.getElementById('mt-card');if(cd){cd.classList.remove('fl');void cd.offsetWidth;cd.classList.add('fl');}}
+}
+async function mtWake(on){
+  try{
+    if(on&&!MT.wl&&navigator.wakeLock){const w=await navigator.wakeLock.request('screen');if(MT.on&&!MT.wl){MT.wl=w;w.addEventListener('release',()=>{if(MT.wl===w)MT.wl=null;});}else w.release();}
+    else if(!on&&MT.wl){const w=MT.wl;MT.wl=null;await w.release();}
+  }catch(e){}
+}
+function mtStart(){
+  const c=ac();mtCfg();
+  MT.on=true;MT.i=0;MT.q=[];MT.next=c.currentTime+0.1;
+  clearInterval(MT.timer);MT.timer=setInterval(mtPump,25);mtPump();
+  cancelAnimationFrame(MT.raf);MT.raf=requestAnimationFrame(mtDraw);
+  mtWake(true);mtPaint();
+}
+function mtStop(){
+  if(!MT.on&&!MT.timer)return;
+  MT.on=false;clearInterval(MT.timer);MT.timer=0;cancelAnimationFrame(MT.raf);MT.raf=0;
+  MT.nodes.forEach(n=>{try{n.s.stop();}catch(e){}});MT.nodes=[];MT.q=[];
+  mtWake(false);mtPaint();
+}
+/* Cambiar de compás o de subdivisión sonando: empieza compás nuevo en el siguiente clic */
+function mtReset(){if(MT.on){MT.i=0;MT.q=[];}}
+function mtSet(b,from){
+  b=Math.round(+b);if(!isFinite(b))b=mtCfg().bpm;
+  mtCfg().bpm=Math.max(MT_MIN,Math.min(MT_MAX,b));mtSave();mtPaint(from);
+}
+/* Toca el pulso: media (mediana) de los últimos golpes; si paras más de 2 s, empieza de cero */
+function mtTap(){
+  const now=performance.now(),T=MT.taps,b=document.getElementById('mt-tap');
+  if(T.length&&now-T[T.length-1]>2000)T.length=0;
+  T.push(now);if(T.length>8)T.shift();
+  let msg='Sigue tocando…';
+  if(T.length>=2){const iv=[];for(let i=1;i<T.length;i++)iv.push(T[i]-T[i-1]);iv.sort((x,y)=>x-y);mtSet(60000/iv[iv.length>>1]);if(T.length>=4)msg='Pulso: '+mtCfg().bpm;}
+  if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110);const sm=b.querySelector('small');if(sm)sm.textContent=msg;}
+  clearTimeout(MT.tapT);MT.tapT=setTimeout(()=>{const s=document.querySelector('#mt-tap small');if(s)s.textContent='Da golpecitos al ritmo';},2600);
+}
+const MT_PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',MT_STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+/* Actualiza la pantalla sin rehacerla (para no quitar el foco al número mientras se escribe) */
+function mtPaint(from){
+  const card=document.getElementById('mt-card');if(!card)return;
+  const m=mtCfg(),T=mtTs(m),ti=mtTempoI(m.bpm),E=id=>document.getElementById(id);
+  E('mt-name').textContent=MT_TEMPOS[ti][1];E('mt-gl').textContent=MT_TEMPOS[ti][2];
+  if(from!=='in')E('mt-bpm').value=m.bpm;
+  if(from!=='sl')E('mt-sl').value=m.bpm;
+  E('mt-unit').innerHTML=mtIco(1,0,T.c)+'<span>= '+m.bpm+' · '+(T.b===1?'sin compás':T.k)+'</span>';E('mt-unit').setAttribute('aria-label',(T.c?'Negra con puntillo':'Negra')+' = '+m.bpm+(T.b===1?', sin compás':', compás '+T.k));
+  $$('#v-afinar [data-tp]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tp===ti)));
+  const p=E('mt-play');p.innerHTML=MT.on?MT_STOP+'Parar':MT_PLAY+'Empezar';p.setAttribute('aria-pressed',String(MT.on));
+  if(!MT.on)$$('#mt-dots .mt-d').forEach(d=>d.classList.remove('on'));
+}
+const MT_ACC_T=['en silencio','normal','fuerte'];
+function renderMetro(){
+  const v=$('#v-afinar');if(!v)return;
+  const m=mtCfg(),T=mtTs(m),subs=MT_SUBS[T.c?'c':'s'];
+  const dots=m.acc.map((a,i)=>'<button type="button" class="mt-d a'+a+'" data-b="'+i+'" aria-label="Tiempo '+(i+1)+': '+MT_ACC_T[a]+'"><i></i></button>').join('');
+  v.innerHTML=toolSeg()+
+    '<div class="dk-tu"><section class="tu-card mt-card" id="mt-card">'+
+      '<p class="mt-name" id="mt-name"></p><p class="mt-gl" id="mt-gl"></p>'+
+      '<div class="mt-bpm"><button type="button" class="mt-pm" data-st="-1" aria-label="Más lento">−</button>'+
+        '<label class="mt-num"><input id="mt-bpm" type="number" inputmode="numeric" min="'+MT_MIN+'" max="'+MT_MAX+'" step="1" aria-label="Pulsos por minuto"><small>BPM</small></label>'+
+        '<button type="button" class="mt-pm" data-st="1" aria-label="Más rápido">+</button></div>'+
+      '<p class="mt-unit" id="mt-unit"></p>'+
+      '<input type="range" class="mt-sl" id="mt-sl" min="'+MT_MIN+'" max="'+MT_MAX+'" step="1" aria-label="Velocidad">'+
+      '<div class="mt-dots" id="mt-dots">'+dots+'</div>'+
+      '<div class="mt-go"><button type="button" class="btn mt-play" id="mt-play"></button>'+
+        '<button type="button" class="btn ghost mt-tap" id="mt-tap"><b>Toca el pulso</b><small>Da golpecitos al ritmo</small></button></div>'+
+    '</section><div class="dk-b">'+
+      '<h3 class="mt-h">Compás</h3><div class="tu-insts mt-ts">'+MT_TS.map(t=>'<button type="button" data-ts="'+t.k+'" aria-pressed="'+(t.k===m.ts)+'">'+(t.t||t.k)+'</button>').join('')+'</div>'+
+      '<h3 class="mt-h">Subdivisión</h3><div class="seg mt-sub">'+subs.map(x=>'<button type="button" data-sub="'+x[0]+'" aria-pressed="'+(x[0]===m.sub)+'" aria-label="'+x[1]+'">'+x[2]()+'<small>'+x[1]+'</small></button>').join('')+'</div>'+
+      '<h3 class="mt-h">Sonido</h3><div class="seg mt-snd">'+Object.keys(MT_SND).map(k=>'<button type="button" data-msnd="'+k+'" aria-pressed="'+(k===m.snd)+'">'+MT_SND[k]+'</button>').join('')+'</div>'+
+      '<p class="small muted mt-help">Toca los puntos de los tiempos para cambiarlos: fuerte, normal o en silencio.'+(T.c?' En 6/8 y 12/8 el pulso es la negra con puntillo.':'')+'</p>'+
+      '<h3 class="mt-h">Velocidades clásicas</h3><div class="mt-tempos">'+MT_TEMPOS.map((t,i)=>'<button type="button" data-tp="'+i+'" aria-label="'+t[1]+', de '+mtRange(i).replace('–',' a ')+' pulsos por minuto"><span>'+t[1]+'</span><small>'+mtRange(i)+'</small></button>').join('')+'</div>'+
+      '<p class="small muted mt-help">El nombre cambia solo con la velocidad. Toca uno para ir a su velocidad típica. Son orientativas: cada época y cada autor las entienden un poco distinto.</p>'+
+    '</div></div>';
+  wireToolSeg();
+  $('#mt-play').onclick=()=>{MT.on?mtStop():mtStart();};
+  const tp=$('#mt-tap');tp.onpointerdown=e=>{if(e.button)return;e.preventDefault();mtTap();};tp.onclick=e=>{if(e.detail===0)mtTap();};
+  $$('#v-afinar .mt-pm').forEach(b=>{const dir=+b.dataset.st;
+    const step=n=>{const x=mtCfg().bpm;mtSet(n>12?(dir>0?Math.floor(x/5)*5+5:Math.ceil(x/5)*5-5):x+dir);};
+    b.onpointerdown=e=>{if(e.button)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(er){}let n=0;step(n++);clearTimeout(MT.hold);
+      MT.hold=setTimeout(function r(){step(n++);MT.hold=setTimeout(r,n>12?140:70);},420);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>clearTimeout(MT.hold);
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=e=>{if(e.detail===0)mtSet(mtCfg().bpm+dir);};});
+  const bi=$('#mt-bpm');
+  bi.oninput=()=>{const x=+bi.value;if(bi.value!==''&&x>=MT_MIN&&x<=MT_MAX)mtSet(x,'in');};
+  bi.onchange=bi.onblur=()=>mtSet(bi.value===''?mtCfg().bpm:bi.value);
+  bi.onkeydown=e=>{if(e.key==='Enter')bi.blur();};
+  bi.onfocus=()=>{try{bi.select();}catch(e){}};
+  const sl=$('#mt-sl');sl.oninput=()=>mtSet(sl.value,'sl');
+  $$('#v-afinar .mt-d').forEach(d=>d.onclick=()=>{const m2=mtCfg(),i=+d.dataset.b,a=m2.acc[i];m2.acc[i]=a===2?1:a===1?0:2;saveCfg();
+    d.className='mt-d a'+m2.acc[i]+(d.classList.contains('on')?' on':'');d.setAttribute('aria-label','Tiempo '+(i+1)+': '+MT_ACC_T[m2.acc[i]]);});
+  $$('#v-afinar [data-ts]').forEach(b=>b.onclick=()=>{const m2=mtCfg();if(m2.ts===b.dataset.ts)return;m2.ts=b.dataset.ts;const T2=mtTs(m2);m2.acc=mtAccDef(T2);m2.sub=T2.c?3:1;saveCfg();mtReset();renderMetro();});
+  $$('#v-afinar [data-sub]').forEach(b=>b.onclick=()=>{mtCfg().sub=+b.dataset.sub;saveCfg();mtReset();renderMetro();});
+  $$('#v-afinar [data-msnd]').forEach(b=>b.onclick=()=>{mtCfg().snd=b.dataset.msnd;saveCfg();
+    $$('#v-afinar [data-msnd]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(!MT.on){const c=ac();mtClick(c.currentTime+0.03,2,mtCfg());}});
+  $$('#v-afinar [data-tp]').forEach(b=>b.onclick=()=>mtSet(MT_TEMPOS[+b.dataset.tp][3]));
+  mtPaint();
+}
+/* Teclado (ordenador): espacio = empezar/parar, flechas = ±1, T = tocar el pulso */
+document.addEventListener('keydown',e=>{
+  if(VIEW!=='afinar'||mtTool()!=='mt'||e.ctrlKey||e.metaKey||e.altKey)return;
+  const sh=document.getElementById('sheet'),gm=document.getElementById('game');if((sh&&!sh.hidden)||(gm&&!gm.hidden))return;
+  const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+  if(e.key===' '&&tg!=='BUTTON'){e.preventDefault();MT.on?mtStop():mtStart();}
+  else if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();mtSet(mtCfg().bpm+1);}
+  else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();mtSet(mtCfg().bpm-1);}
+  else if((e.key==='t'||e.key==='T')&&!e.repeat)mtTap();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MT.on)mtWake(true);});
 
 const VIEWS=['jugar','acordes','afinar','partitura','ranking','progreso','ajustes'];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},4200);}
-function route(){const h=(location.hash||'').replace('#','');VIEW=VIEWS.includes(h)?h:'jugar';if(VIEW!=='afinar'&&(TU.on||TU.ref.length)){tuStop();tuRefStop();}if(VIEW!=='partitura'&&window.ptLeave)ptLeave();VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==VIEW;});$$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.v===VIEW?'page':'false'));renderView();}
+function route(){let h=(location.hash||'').replace('#','');if(h==='metronomo'||h==='afinador'){S.cfg.tool=h==='metronomo'?'mt':'tu';h='afinar';}VIEW=VIEWS.includes(h)?h:'jugar';if(VIEW!=='afinar'&&(TU.on||TU.ref.length)){tuStop();tuRefStop();}if(VIEW!=='afinar')mtStop();if(VIEW!=='partitura'&&window.ptLeave)ptLeave();VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==VIEW;});$$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.v===VIEW?'page':'false'));renderView();}
 function setSnd(k){if(!BANKS[k])return;S.cfg.snd=k;saveCfg();updSndBtn();if(ME.snd!==k){ME.snd=k;ME.updated=Date.now();saveMe();}try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}
 /* Si el perfil trae instrumento (por ejemplo, al entrar con tu código en otro móvil), se usa ese */
 function syncSnd(){if(ME.snd&&BANKS[ME.snd]&&S.cfg.snd!==ME.snd){S.cfg.snd=ME.snd;saveCfg();updSndBtn();try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}}
@@ -3196,7 +3441,7 @@ function openShare(){
   const g=NET.group||{},hasG=NET.mode==='gas'&&!!g.code&&!!NET.appUrl&&NET.registered&&!isFreeG();let mode='tool';
   const link=()=>mode==='grp'?groupLink():toolLink();
   const text=()=>(mode==='grp'?'Únete a «'+g.name+'» en Neshamá · Música con alma: entrena el oído, el ritmo y los acordes jugando, y compite en el ranking del grupo.'
-    :'Entrena el oído, el ritmo y los acordes con Neshamá · Música con alma: juegos de oído y ritmo, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele y bandurria, y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
+    :'Entrena el oído, el ritmo y los acordes con Neshamá · Música con alma: juegos de oído y ritmo, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele y bandurria, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Compartir</h2><button class="btn sm" type="button" id="sh-close">Cerrar</button></div>'+
     (hasG?'<div class="seg" id="sh-mode"><button type="button" data-m="tool" aria-pressed="true">Solo la herramienta</button><button type="button" data-m="grp" aria-pressed="false">Que se una a «'+esc(g.name)+'»</button></div>':'')+
     '<p class="muted" id="sh-desc"></p><div class="qr-box"><div id="sh-qr" class="qr">Generando el QR…</div><div class="qr-code" id="sh-code" hidden><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+

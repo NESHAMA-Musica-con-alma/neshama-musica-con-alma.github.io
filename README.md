@@ -1,6 +1,6 @@
 # Neshamá · Música con alma
 
-App del grupo Neshamá para entrenar el oído, el ritmo y la lectura musical jugando, con generador de acordes, «¿Qué acorde es?», afinador para guitarra, bajo, ukelele, bandurria y laúd, y una herramienta que pasa melodías a partitura.
+App del grupo Neshamá para entrenar el oído, el ritmo y la lectura musical jugando, con generador de acordes, «¿Qué acorde es?», afinador para guitarra, bajo, ukelele, bandurria y laúd, metrónomo y una herramienta que pasa melodías a partitura.
 
 **Ábrela aquí:** https://neshama-musica-con-alma.github.io/
 
