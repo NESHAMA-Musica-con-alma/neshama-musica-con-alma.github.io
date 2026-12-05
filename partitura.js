@@ -778,7 +778,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch (e) { 
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(document.featurePolicy && document.featurePolicy.allowsFeature('microphone')));
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
-const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
+const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
 const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
 const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
@@ -875,7 +875,7 @@ function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ?
 /* Escribir a mano: figura elegida (en semicorcheas), puntillo y alteración para la próxima nota */
 const wst = { on: false, fig: 4, dot: false, acc: null };
 const hasHand = () => st.voices.some(v => v.notes.some(n => n.hand && !n.deleted));
-const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, lRate: st.lRate, lRamp: st.lRamp })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, lRate: st.lRate, lRamp: st.lRamp, lHi: st.lHi })); } catch (e) {} };
 const say = t => { try { if (typeof toast === 'function') { toast(t); return; } } catch (e) {} };
 const nm = m => { try { if (typeof nName === 'function') return nName(m); } catch (e) {} return E.midiName(m); };
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -987,7 +987,8 @@ function markup() {
       '</div>' +
       '<div class="pt-bq" id="pt-bq" hidden><div class="pt-bqtop"><b id="pt-bqtit">' + LOOPI + 'En bucle</b><span class="pt-bqinfo" id="pt-bqinfo" aria-live="polite"></span><button class="btn sm" type="button" id="pt-bqstop">' + STOPI + 'Parar</button></div>' +
         '<div class="pt-drow"><span class="seg pt-bqspd" role="group" aria-label="Velocidad">' + [[0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([r, t]) => '<button type="button" data-lr="' + r + '" aria-pressed="false">' + t + '</button>').join('') + '</span>' +
-        '<label class="pt-mall" title="En cada vuelta, un poco más rápido hasta llegar al tempo de la partitura"><input type="checkbox" id="pt-bqramp"> Subir poco a poco</label></div></div>' +
+        '<label class="pt-mall" title="En cada vuelta, un poco más rápido hasta llegar al tempo de la partitura"><input type="checkbox" id="pt-bqramp"> Subir poco a poco</label>' +
+        '<label class="pt-mall" id="pt-bqhiw" title="Tu voz suena clara y las demás, mucho más bajas"><input type="checkbox" id="pt-bqhi"> Destacar <span id="pt-bqhiv"></span></label></div></div>' +
       '<div class="pt-sndp" id="pt-sndp" hidden><button class="btn ghost sm" type="button" id="pt-snd" title="Cambiar el instrumento">Suena: </button>' +
         '<button type="button" class="pt-mx pt-tog" id="pt-cnt" aria-pressed="false" title="Un compás de metrónomo antes de empezar">Cuenta</button><button type="button" class="pt-mx pt-tog" id="pt-met" aria-pressed="false" title="Clic en cada pulso mientras suena">Metrónomo</button><button type="button" class="pt-mx pt-tog" id="pt-chd" aria-pressed="false" title="Que suenen los acordes al escuchar" hidden>Acordes</button></div>' +
       '<div class="pt-dbase"><div class="pt-dplay"><button class="btn sm pt-pbtn" type="button" id="pt-play">' + PLAYI + '<span>Escuchar</span></button><span class="pt-mix" id="pt-pmix" role="group" aria-label="Qué voces suenan" hidden></span></div>' +
@@ -1647,7 +1648,7 @@ function rippleDelete(n) {
   }
   n.deleted = true; st.sel = null;
 }
-function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (wst.on) { if (wst.ins) { const ow = wst.ins.ow; wst.ins = insFor(k, wst.ins.start); wst.ins.ow = ow; st.sel = ow ? null : wst.ins.id; } else st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } if (tabView() && st.tab && st.tab.k !== k) render(); }
+function setCur(k) { if (k < 0 || k >= st.voices.length || k === st.cur) return; st.cur = k; paintVoices(); paintAudio(); if (lp.on && st.lHi) loopRemix(); if (wst.on) { if (wst.ins) { const ow = wst.ins.ow; wst.ins = insFor(k, wst.ins.start); wst.ins.ow = ow; st.sel = ow ? null : wst.ins.id; } else st.sel = null; render(); paintWbar(); } if (lyrOn) { q('#pt-lyr').value = st.voices[k].lyr || ''; paintLyr(); } if (tabView() && st.tab && st.tab.k !== k) render(); }
 /* Qué nota es el elemento tocado: la de la partitura que más se solapa con su texto (abcjs a veces incluye el espacio de delante) */
 function idOfEl(el) {
   if (!el || el.startChar == null) return null;
@@ -2455,8 +2456,11 @@ function loopLap(from) {
   const sc = st.sc; if (!lp.on || !sc) return;
   const { A, Z, c, t0, s16 } = lp;
   const sel = ev => ev.s < Z && ev.e > A && (from <= A || ev.s >= from), clip = ev => Object.assign({}, ev, { s: Math.max(ev.s, A), e: Math.min(ev.e, Z) });
-  schedule(sc.events.filter(ev => whoOK(ev.v) && sel(ev)).map(clip), t0, s16, isMulti() ? 0.62 : 0.85, true);
-  if (withChords()) schedule(chordEvents(sc).filter(sel).map(clip), t0, s16, 0.36, false);
+  /* «Destacar»: la voz elegida suena normal y las demás bajan mucho (unos 12 dB), para seguirla bien */
+  const k = st.cur, hi = st.lHi && isMulti() && whoOK(k), evs = sc.events.filter(ev => whoOK(ev.v) && sel(ev)).map(clip);
+  if (hi) { schedule(evs.filter(ev => ev.v === k), t0, s16, 0.85, true); schedule(evs.filter(ev => ev.v !== k), t0, s16, 0.21, true); }
+  else schedule(evs, t0, s16, isMulti() ? 0.62 : 0.85, true);
+  if (withChords()) schedule(chordEvents(sc).filter(sel).map(clip), t0, s16, hi ? 0.18 : 0.36, false);
   if (st.pMet) scheduleTicks(c, t0, s16, Math.max(A, from), Z);
   lp.end = t0 + Z * s16;
   playT.push(setTimeout(loopNext, Math.max(0, (lp.end - c.currentTime - 0.3) * 1000)));
@@ -2495,6 +2499,8 @@ function paintLoop() {
   lb.hidden = !lp.on;
   qq('[data-lr]', lb).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.lr === st.lRate)));
   const rp = q('#pt-bqramp'); rp.checked = st.lRamp; rp.disabled = st.lRate >= 1; rp.parentNode.style.opacity = st.lRate >= 1 ? 0.5 : '';
+  const hw = q('#pt-bqhiw'), many = isMulti(); hw.hidden = !many; q('#pt-bqhi').checked = st.lHi;
+  if (many && st.voices[st.cur]) q('#pt-bqhiv').textContent = vLabel(st.cur).toLowerCase();
   if (!lp.on) return;
   q('#pt-bqtit').innerHTML = LOOPI + escH(lp.lab);
   q('#pt-bqinfo').textContent = 'Vuelta ' + lp.n + ' · ' + Math.round(lp.rate * 100) + ' %';
@@ -3575,6 +3581,7 @@ function bind() {
   };
   q('#pt-bqstop').onclick = () => stopPlay();
   qq('[data-lr]').forEach(b => b.onclick = () => { st.lRate = +b.dataset.lr; savePrefs(); if (lp.on) { lp.rate = st.lRate; lp.ramp = st.lRamp && st.lRate < 1; } paintLoop(); if (lp.on) say('Desde la próxima vuelta, al ' + Math.round(st.lRate * 100) + ' %.'); });
+  q('#pt-bqhi').onchange = e => { st.lHi = e.target.checked; savePrefs(); if (lp.on) loopRemix(); };
   q('#pt-bqramp').onchange = e => { st.lRamp = e.target.checked; savePrefs(); if (lp.on) lp.ramp = st.lRamp && lp.rate < 1; paintLoop(); };
   q('#pt-mallm').onclick = () => { const m = st.msel; if (!m || !st.sc || !st.sc.voices[m.k]) return; m.a = 0; m.b = st.sc.voices[m.k].measures.length - 1; markSel(); };
   q('#pt-m8u').onclick = () => mOct(12); q('#pt-m8d').onclick = () => mOct(-12); q('#pt-mless').onclick = () => { if (st.msel && st.msel.b > st.msel.a) { st.msel.b--; markSel(); } };
