@@ -883,7 +883,7 @@ let built = false, ctx = null;
 function getCtx() { try { if (appSnd()) return ac(); } catch (e) {} if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; ctx = new C(); } if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
 const loadJS = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
 let abcP = null;
-const needABC = () => window.ABCJS ? Promise.resolve(true) : (abcP = abcP || loadJS('https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js').then(() => true, () => { abcP = null; return false; }));
+const needABC = () => window.ABCJS ? Promise.resolve(true) : (abcP = abcP || loadJS(LIB('abcjs-basic-6.4.4.min.js')).then(() => true, () => { abcP = null; return false; }));
 
 const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const DL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
@@ -1063,7 +1063,7 @@ function markup() {
     '<li>Si sale una octava fuera de sitio, usa «Transportar»; si el ritmo sale al doble o a la mitad, usa ½ o ×2.</li>' +
     '<li>Para seguir editando en el ordenador, descarga «MusicXML + MIDI»: el MusicXML se abre en MuseScore, Sibelius o Dorico, y el MIDI en cualquier programa de música.</li>' +
     '<li>¿Tienes la partitura en MuseScore u otro programa? Expórtala como MusicXML (o MIDI) y ábrela con «Abrir MusicXML o MIDI». Después puedes verla en tablatura de bandurria. Un PDF o una foto no valen: primero hay que pasarlos a MusicXML con un programa de reconocimiento de partituras (por ejemplo, «Importar PDF» de MuseScore).</li></ul></details>' +
-  '<p class="small muted tu-priv">' + LOCK + ' El sonido se analiza en tu propio dispositivo: no se envía a ningún sitio. Las partituras (notas y letra) se guardan en este dispositivo; solo se envían a la hoja de tu grupo si pulsas «Compartir con el grupo». El micrófono se apaga al salir de esta pestaña.</p>';
+  '<p class="small muted tu-priv">' + LOCK + ' El sonido se analiza en tu propio dispositivo: no se envía a ningún sitio. Las partituras (notas y letra) se guardan en este dispositivo y, si estás apuntado, en tu nube, que solo ves tú. A tu grupo solo llegan si pulsas «Compartir con el grupo». El micrófono se apaga al salir de esta pestaña.</p>';
 }
 
 function status(text, frac) {
@@ -3009,8 +3009,8 @@ async function savePdf() {
   const btn = q('#pt-dlb'), lab = q('#pt-dlbt'); btn.disabled = true; lab.textContent = 'Preparando el PDF…';
   const boxes = [];
   try {
-    if (!window.jspdf) await loadJS('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
-    if (!window.svg2pdf) await loadJS('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
+    if (!window.jspdf) await loadJS(LIB('jspdf-2.5.1.umd.min.js'));
+    if (!window.svg2pdf) await loadJS(LIB('svg2pdf-2.2.3.umd.min.js'));
     const G = pdfGeo(), per = pdfPer();
     /* Si se está viendo la tablatura, el PDF sale igual (tablatura sola o pentagrama y tablatura) */
     const tv = !!st.tab, tO = tv ? tabOpts(sc, tabPer(0, sc, per)) : null, tabAt = p => E.toTab(sc, tO.k, Object.assign({}, tO.o, { per: p }));
@@ -3111,7 +3111,7 @@ async function renderAudio(gains, speed, met, chords) {
 }
 const wavBytes = (x, sr) => E.wav(x, sr).arrayBuffer().then(b => new Uint8Array(b));
 async function mp3Bytes(x, sr, prog) {
-  if (!window.lamejs) await loadJS('https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js');
+  if (!window.lamejs) await loadJS(LIB('lame-1.2.1.min.js'));
   const enc = new window.lamejs.Mp3Encoder(1, sr, 128), N = 1152, out = []; let len = 0;
   const i16 = new Int16Array(N);
   for (let i = 0, c = 0; i < x.length; i += N, c++) {

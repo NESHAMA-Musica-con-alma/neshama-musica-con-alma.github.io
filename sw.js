@@ -1,11 +1,11 @@
 /* Neshamá · Música con alma: funciona sin conexión (menos el ranking).
    - La página: primero la red (así llegan las versiones nuevas) y, si no hay conexión, la copia guardada.
-   - Sonidos e iconos (no cambian): la copia guardada y, si falta, la red.
+   - Sonidos, iconos, letras y librerías (lib/, no cambian): la copia guardada y, si falta, la red.
    - Otros archivos propios (partitura.js…): primero la red, para que los cambios lleguen a la primera; sin conexión, la copia guardada.
-   - Letras y librerías de fuera: la copia guardada al momento y se renueva por detrás.
+   - La app no pide nada a otros servidores (todo está en esta web).
    - Las llamadas al ranking (Google) no se tocan. */
-const V = 'neshama-bc2b1dfc';
-const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const V = 'neshama-fb571d6b';
+const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'lib/fonts.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -54,16 +54,6 @@ async function cacheFirst(req) {
   if (res && res.ok) (await caches.open(V)).put(req, res.clone());
   return res;
 }
-async function staleWhileRevalidate(req) {
-  const c = await caches.open(V);
-  const hit = await c.match(req);
-  const net = fetch(req).then(res => {
-    if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
-    return res;
-  }).catch(() => hit);
-  return hit || net;
-}
-
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -71,14 +61,10 @@ self.addEventListener('fetch', e => {
   if (u.origin === self.location.origin) {
     if (req.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html')) {
       e.respondWith(pageFirstNetwork(req));
-    } else if (/\/(sounds|icons)\//.test(u.pathname)) {
+    } else if (/\/(sounds|icons|lib)\//.test(u.pathname)) {
       e.respondWith(cacheFirst(req));
     } else if (!u.pathname.endsWith('/sw.js')) {
       e.respondWith(networkFirst(req));
     }
-    return;
-  }
-  if (/^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)$/.test(u.hostname)) {
-    e.respondWith(staleWhileRevalidate(req));
   }
 });

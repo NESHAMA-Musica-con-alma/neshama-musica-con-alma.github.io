@@ -14,9 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Schibsted+Grotesk:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/fonts.css">
 <style>
 :root{
   /* Neshamá · música con alma. Colores del logo: verde oliva #616B38 y naranja #BD6B26 sobre arena; las notas, en tonos de tierra. El aliento: ondas de hilo fino como el banner. */
@@ -871,7 +869,9 @@ table.adv{min-width:460px}
 <div class="sheet" id="sheet" hidden><div class="box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="partitura.js?v=2a895eba2e"></script>
+<script>/* Letras y librerías: alojadas en la propia web, sin pedir nada a otros servidores */
+const LIB=f=>((window.google&&google.script&&google.script.run)?'https://neshama-musica-con-alma.github.io/':'')+'lib/'+f;</script>
+<script src="partitura.js?v=0c66379385"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -1112,12 +1112,12 @@ const ANCHORS=[];for(let m=36;m<=87;m+=3)ANCHORS.push(m);
 const AN_FLAT={0:'C',3:'Eb',6:'Gb',9:'A'},AN_SHARP={0:'C',3:'D#',6:'F#',9:'A'};
 const anName=(m,map)=>map[m%12]+(Math.floor(m/12)-1);
 const BANKS={
-  piano:{label:'Piano',ready:'listo',desc:'Piano de cola: claro y definido',dir:'piano',gain:0.8,cdn:m=>'https://cdn.jsdelivr.net/npm/@audio-samples/piano-mp3-velocity8@1.0.5/audio/'+encodeURIComponent(anName(m,AN_SHARP))+'v8.mp3'},
-  guitarra:{label:'Guitarra acústica',ready:'lista',desc:'Cuerdas de acero: brillante',dir:'acustica',gain:0.85,cdn:m=>'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_steel-mp3/'+anName(m,AN_FLAT)+'.mp3'},
-  espanola:{label:'Guitarra española',ready:'lista',desc:'Cuerdas de nailon: cálida',dir:'espanola',gain:0.85,cdn:m=>'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_guitar_nylon-mp3/'+anName(m,AN_FLAT)+'.mp3'},
+  piano:{label:'Piano',ready:'listo',desc:'Piano de cola: claro y definido',dir:'piano',gain:0.8},
+  guitarra:{label:'Guitarra acústica',ready:'lista',desc:'Cuerdas de acero: brillante',dir:'acustica',gain:0.85},
+  espanola:{label:'Guitarra española',ready:'lista',desc:'Cuerdas de nailon: cálida',dir:'espanola',gain:0.85},
   /* Voces: notas sostenidas; si una nota dura más que la grabación, se repite el tramo central (loop: segundos de la grabación) */
-  coro:{label:'Coro «aah»',ready:'listo',desc:'Un coro cantando «aah»: para ensayar las voces',dir:'coro',gain:0.62,loop:[1.0,2.9],cdn:m=>'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/choir_aahs-mp3/'+anName(m,AN_FLAT)+'.mp3'},
-  voz:{label:'Voz «uuh»',ready:'lista',desc:'Una voz suave cantando «uuh»',dir:'voz',gain:0.62,loop:[1.0,2.9],cdn:m=>'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/voice_oohs-mp3/'+anName(m,AN_FLAT)+'.mp3'}
+  coro:{label:'Coro «aah»',ready:'listo',desc:'Un coro cantando «aah»: para ensayar las voces',dir:'coro',gain:0.62,loop:[1.0,2.9]},
+  voz:{label:'Voz «uuh»',ready:'lista',desc:'Una voz suave cantando «uuh»',dir:'voz',gain:0.62,loop:[1.0,2.9]}
 };
 const ROOMS={seca:{t:'Seca',wet:0,dur:0.5},sala:{t:'Sala',wet:0.2,dur:1.7},iglesia:{t:'Iglesia',wet:0.32,dur:3.4}};
 const SB={};
@@ -1151,7 +1151,7 @@ function loadBank(name){
   const st=SB[name]||(SB[name]={bufs:{},state:'idle',p:null});
   if(st.p)return st.p;
   ctxOnly();st.state='loading';
-  const url=m=>hasGas()?B.cdn(m):('sounds/'+B.dir+'/'+anName(m,AN_FLAT)+'.mp3');
+  const url=m=>(hasGas()?APP_HOME:'')+'sounds/'+B.dir+'/'+anName(m,AN_FLAT)+'.mp3';
   st.p=Promise.all(ANCHORS.map(m=>fetch(url(m)).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(decodeAB).then(buf=>{AU.onset.set(buf,findOnset(buf));st.bufs[m]=buf;}).catch(()=>{})))
     .then(()=>{const ok=Object.keys(st.bufs).length>=Math.ceil(ANCHORS.length*0.7);st.state=ok?'ready':'failed';if(!ok)st.p=null;if(ok)AU.cache.clear();return ok;});
   return st.p;
@@ -2414,7 +2414,7 @@ function renderSettings(){
         :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
       remBox('set-rem',!!NET.rem)+
       '<div class="rowx"><button class="btn ghost sm" type="button" id="renew-key">Cambiar mi código</button><button class="btn ghost sm danger-t" type="button" id="del-me">Borrar mi cuenta</button></div>'+
-      '<p class="small">No pedimos nombre real, correo ni teléfono, y tu código se guarda cifrado.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary><p>'+esc(PRIV_TXT)+'</p></details>'+'</div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">No pedimos nombre real, correo ni teléfono.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary><p>'+esc(PRIV_TXT)+'</p></details>'+'</div>')
+      '<p class="small">No pedimos nombre real, correo ni teléfono, y tu código se guarda cifrado.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary>'+privHTML()+'</details>'+'</div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">No pedimos nombre real, correo ni teléfono.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary>'+privHTML()+'</details>'+'</div>')
    :'<div class="set"><h3>Conexión</h3><p>'+conn+'</p>'+(NET.owner?'<p>Para que el grupo aparezca en el ranking, compártelo desde el botón Compartir de esta página. Cada músico entra con su cuenta de Claude y necesita permiso para participar (no solo para ver).</p>':'')+'</div>');
   $('#ed-prof').onclick=()=>(NET.mode==='gas'&&!NET.registered)?openWelcome():openProfile(false);
   const lo=$('#logout');if(lo)lo.onclick=confirmLogout;
@@ -3798,11 +3798,24 @@ async function gasFlush(){
   }catch(e){dirty=true;NET.status='offline';}
   renderAll();
 }
-const PRIV_TXT='Para el ranking guardamos solo tu apodo, tu grupo, lo que haces en el grupo y tus puntos, en una hoja de cálculo de Google que gestiona el grupo Neshamá. La página de la app la sirve GitHub, pero tus datos no se guardan allí. Tu código se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono. En tu dispositivo solo se guarda tu código si marcas «Recordarme en este dispositivo». Las visitas se cuentan sin saber quién eres. El afinador escucha solo en tu dispositivo: no graba ni envía ningún sonido. Puedes borrar tu cuenta cuando quieras desde Ajustes, o pedirlo por Instagram a @neshama.almaymusica.';
+const PRIV=[
+  ['Quién','El grupo de música Neshamá. Para cualquier duda, o para pedir o borrar tus datos, escríbenos por Instagram a @neshama.almaymusica.'],
+  ['Qué guardamos si te apuntas','Tu apodo, tu grupo, lo que haces en el grupo, tu color, tus puntos e insignias y tus partidas (qué juego, qué día y cómo te fue). También tus partituras, en tu nube. Tu código personal se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono.'],
+  ['Quién lo ve','En el ranking se ven tu apodo, tus puntos y tus partidas de la última semana. Las partituras de tu nube solo las ves tú. Las que compartes con tu grupo las ve tu grupo, con tu apodo.'],
+  ['Para qué','Solo para que funcionen el ranking, los grupos y tu nube, porque tú te apuntas (tu consentimiento). Puedes retirarlo cuando quieras borrando tu cuenta. No hay publicidad ni rastreadores, y no vendemos ni damos tus datos a nadie.'],
+  ['Dónde','En una hoja de cálculo de Google que gestiona el grupo. La app, sus tipos de letra y sus librerías las sirve GitHub: no se conecta a nadie más. Google y GitHub son empresas de EE. UU. acogidas al Marco de Privacidad de Datos UE-EE. UU.'],
+  ['Cuánto tiempo','Hasta que borres tu cuenta. Si pasas 2 años sin jugar ni guardar partituras, la borramos sola, con tus partituras de la nube. Las que compartiste con tu grupo se quedan en el grupo, sin tu apodo.'],
+  ['Si no te apuntas','Tus puntos, ajustes y partituras se quedan solo en tu móvil u ordenador. Las visitas y las partidas se cuentan sin saber quién eres.'],
+  ['En tu móvil u ordenador','Se guardan tus puntos, ajustes y partituras para que la app funcione, y tu código solo si marcas «Recordarme en este dispositivo». El afinador y la Partitura escuchan solo en tu dispositivo: no se envía ningún sonido.'],
+  ['Tus derechos','Puedes ver, corregir, llevarte o borrar tus datos: desde Ajustes («Borrar mi cuenta») o pidiéndonoslo. Si crees que no los tratamos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).'],
+  ['Menores','Si tienes menos de 14 años, necesitas permiso de tu padre, madre o tutor para apuntarte.'],
+  ['La app','Neshamá es gratis y la hacemos por gusto, así que puede cambiar o dejar de funcionar. Guarda copia de tus partituras con «Descargar». Si algún día la cerramos, lo avisaremos en la app con tiempo y borraremos los datos.']
+];
+const privHTML=()=>PRIV.map(([t,x])=>'<p><b>'+esc(t)+'.</b> '+esc(x)+'</p>').join('');
 const fmtKey=v=>{const c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);return c.length>4?c.slice(0,4)+'-'+c.slice(4):c;};
 const personalLink=code=>toolLink()+'?k='+encodeURIComponent(fmtKey(code));
 const remBox=(id,on)=>'<label class="rem"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'><span><b>Recordarme en este dispositivo</b><small>Así no tendrás que escribir tu código cada vez. No lo marques en un dispositivo que compartas.</small></span></label>';
-const privBlock=()=>'<details class="priv"><summary>Tu privacidad</summary><p>'+esc(PRIV_TXT)+'</p></details>';
+const privBlock=()=>'<details class="priv"><summary>Tu privacidad</summary>'+privHTML()+'</details>';
 function loginDone(r,code,rem){
   NET.uid=r.id;NET.token=r.token;NET.registered=true;NET.rem=!!rem;saveIdent({id:r.id,token:r.token,code:fmtKey(code)},NET.rem);
   setGroup(r.group);ME=sanitizeP(r.data||ME);storeLocal();
@@ -3819,6 +3832,7 @@ function openWelcome(tab){
           '<div class="gc-opts" role="radiogroup" aria-label="Con quién vas a jugar">'+[['code','Tengo un código de grupo','Te lo da quien te invita'],['new','Quiero crear mi grupo','Para tu coro, tu banda o tus amigos'],['free','Voy por libre','Juegas con ranking y te unes a un grupo cuando quieras']].map(([k,t,d])=>'<button type="button" role="radio" aria-checked="false" data-gc="'+k+'"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><div id="gc-box"></div></div>')
      :'<p class="muted">Escribe tu código personal: son 8 letras y números, por ejemplo K7QM-3XPA.</p>'+
       '<div class="field"><label for="f-key">Tu código</label><input type="text" id="f-key" class="key-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>')+
+    (isNew?'<label class="rem"><input type="checkbox" id="f-age"><span><b>Tengo 14 años o más, o mis padres me dejan</b><small>Si tienes menos de 14 años, pide permiso a tu padre, madre o tutor antes de apuntarte.</small></span></label>':'')+
     remBox('f-rem',false)+
     '<p class="small" id="f-err" role="alert" style="color:var(--bad)"></p>'+
     '<div class="rowx"><button class="btn" type="button" id="f-ok">'+(isNew?'Entrar al ensayo':'Entrar')+'</button><button class="link" type="button" id="f-skip">Ahora no, solo probar</button></div>'+
@@ -3839,6 +3853,7 @@ function openWelcome(tab){
       const nick=cleanNick($('#f-nick',box).value);
       if(nick.length<2)return err('Escribe un apodo de al menos 2 letras.');
       if(!tmp.insts.length)return err('Elige al menos una cosa que hagas en el grupo.');
+      if(!$('#f-age',box).checked)return err('Marca la casilla de la edad para apuntarte.');
       let grp='';
       if(gc==='invite')grp=NET.inviteGroup.code;
       else if(gc==='free')grp='LIBRE';
@@ -3930,7 +3945,7 @@ function offerJoin(g){
 }
 let QRLIB=null;
 function loadQR(){if(window.qrcode)return Promise.resolve(true);if(QRLIB)return QRLIB;
-  QRLIB=new Promise(res=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=()=>res(!!window.qrcode);sc.onerror=()=>{QRLIB=null;res(false);};document.head.appendChild(sc);});return QRLIB;}
+  QRLIB=new Promise(res=>{const sc=document.createElement('script');sc.src=LIB('qrcode-1.4.4.js');sc.onload=()=>res(!!window.qrcode);sc.onerror=()=>{QRLIB=null;res(false);};document.head.appendChild(sc);});return QRLIB;}
 function openInvite(){
   const g=NET.group||{},link=groupLink();
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Invitar a «'+esc(g.name||'')+'»</h2><button class="btn sm" type="button" id="iv-close">Cerrar</button></div>'+
