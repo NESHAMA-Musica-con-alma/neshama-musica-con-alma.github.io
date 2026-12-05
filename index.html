@@ -622,7 +622,8 @@ table.adv{min-width:460px}
 .ch-load{margin:10px 0 0;font-size:14px;color:var(--muted);min-height:1em}
 
 .ch-mode{margin:0 0 12px}
-.ch-inst{margin:0 0 12px;max-width:360px}
+.ch-inst{margin:0 0 12px;max-width:420px}
+.ch-ins{margin:0 0 10px;max-width:none}
 .ch-kicker{margin:0;font:700 12px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .cb-res{align-content:start}
 .ch-tone.miss{border-style:dashed;opacity:.6}
@@ -1507,6 +1508,11 @@ const CH_LET=['Do','Re','Mi','Fa','Sol','La','Si'],CH_LETEN='CDEFGAB',CH_ACC=['�
 const chName=(sp,en)=>(en?CH_LETEN[sp[0]]:CH_LET[sp[0]])+CH_ACC[sp[1]+2];
 const chDeg=(d,iv)=>{let a=((iv-CH_REF[d])%12+12)%12;if(a>6)a-=12;return CH_ACC[a+2]+d;};
 const CH_OPEN=[40,45,50,55,59,64];
+/* Instrumentos de cuerda del generador. La bandurria y el laúd se pisan igual (el laúd suena una octava más grave)
+   y cada orden son dos cuerdas al unísono que se pisan y se tocan juntas. */
+const CHI={g:{t:'Guitarra',open:CH_OPEN},b:{t:'Bandurria',open:[56,61,66,71,76,81]},l:{t:'Laúd',open:[44,49,54,59,64,69]}};
+const chIk=()=>CHI[S.cfg.chi]?S.cfg.chi:'g';
+const chBand=k=>k==='b'||k==='l';
 const CH={r:0,t:'M',i:0,v:-1,mode:'gen',cache:new Map()};
 function buildChord(rootPc,typeK,inv){
   const T=CH_TYPES.find(t=>t.k===typeK)||CH_TYPES[0],R=CH_ROOTS[rootPc],sp0=(T.minor&&R.m)?R.m:R.s;
@@ -1517,9 +1523,11 @@ function buildChord(rootPc,typeK,inv){
   return{T,tones,inv,nInv,bass,root:tones[0],sym,name:chName(tones[0].sp)+' '+T.es};
 }
 /* Busca posiciones tocables en el mástil: cuerdas seguidas, el bajo en la cuerda más grave que suena,
-   todas las notas del acorde (la 5.ª justa se puede omitir en acordes de 4 notas) y como mucho 4 dedos. */
-function guitarVoicings(C){
-  const key=C.sym;if(CH.cache.has(key))return CH.cache.get(key);
+   todas las notas del acorde (la 5.ª justa se puede omitir en acordes de 4 notas) y como mucho 4 dedos.
+   En bandurria y laúd se prefieren 3 o 4 órdenes, hacia las cuerdas agudas, como se tocan los acordes con púa. */
+function guitarVoicings(C){return chVoicings(C,'g');}
+function chVoicings(C,ik){
+  const band=chBand(ik),CH_OPEN=band?CHI.b.open:CHI.g.open,key=(band?'b|':'')+C.sym;if(CH.cache.has(key))return CH.cache.get(key);
   const pcs=new Set(C.tones.map(t=>t.pc)),fifth=C.tones.find(t=>t.d===5&&t.iv===7),opt=(C.tones.length>=4&&fifth&&fifth!==C.bass)?fifth.pc:-1;
   const minN=C.tones.length<=2?2:3,found=new Map();
   const test=fr=>{
@@ -1550,7 +1558,9 @@ function guitarVoicings(C){
         if(fr[i]!==fr[j]||j-i<=2)continue;for(let k=i+1;k<j;k++)if(fr[k]>fr[i])return;}
     }
     const nf=new Set(fingers.filter(f=>f>0)).size+0;
-    let sc=n*2.2+opens*1.2-mn*0.5-(barre?1.5:0)-(nf>=4&&!barre?0.4:0)-(omitted?2:0)+(a<=1?0.5:0)+(opens?1.5:0);
+    let sc=band
+      ?(n===4?6:n===3?5.2:n===5?4.2:3)+opens*0.8-mn*0.35-(barre?1:0)-(nf>=4&&!barre?0.4:0)-(omitted?2:0)+(b===5?1.2:b===4?0.5:0)-(a===0?2.5:a===1?1.5:0)+(opens?0.6:0)
+      :n*2.2+opens*1.2-mn*0.5-(barre?1.5:0)-(nf>=4&&!barre?0.4:0)-(omitted?2:0)+(a<=1?0.5:0)+(opens?1.5:0);
     const k=fr.join(',');if(!found.has(k)||found.get(k).sc<sc)found.set(k,{fr:fr.slice(),fingers,barre,mn,opens,sc,a,b});
   };
   for(let s=0;s<=12;s++){
@@ -1560,7 +1570,7 @@ function guitarVoicings(C){
     const rec=i=>{if(i===6){test(cur);return;}for(const f of cand[i]){cur[i]=f;rec(i+1);}};rec(0);
   }
   const all=[...found.values()].sort((x,y)=>y.sc-x.sc),pick=[];
-  for(const v of all){if(pick.length>=6)break;if(pick.some(p=>Math.abs(p.mn-v.mn)<2))continue;pick.push(v);}
+  for(const v of all){if(pick.length>=6)break;if(pick.some(p=>Math.abs(p.mn-v.mn)<2&&(!band||Math.abs(p.a-v.a)<2)))continue;pick.push(v);}
   const best=pick[0];pick.sort((x,y)=>x.mn-y.mn);
   const res={list:pick,best:Math.max(0,pick.indexOf(best))};CH.cache.set(key,res);return res;
 }
@@ -1572,13 +1582,15 @@ function pianoVoicing(C){
   for(let j=1;j<order.length;j++){let x=m+1;while(((x%12)+12)%12!==order[j].pc)x++;out.push(x);m=x;}
   return out;
 }
-function chBoxSVG(C,V){
+function chBoxSVG(C,V,ik){
+  const CH_OPEN=CHI[ik||'g'].open,dbl=chBand(ik);
   const W=250,x0=36,dx=36,top=58,dy=40,frs=V.fr.map(f=>f),mx=Math.max(0,...frs.filter(f=>f>0));
   const start=mx<=4?1:V.mn,nF=5,H=top+nF*dy+64;
   let s='<svg class="ch-box" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Posición en el mástil">';
   /* cuerdas: las que suenan, en el color de su nota y con su tramo libre listo para vibrar; las que no suenan, discontinuas */
   const bot=top+nF*dy;
-  for(let i=0;i<6;i++){const x=x0+i*dx,f=V.fr[i],sw=(2.4-i*0.28).toFixed(2);
+  for(let i=0;i<6;i++){const x=x0+i*dx,f=V.fr[i],sw=dbl?'1.3':(2.4-i*0.28).toFixed(2);
+    if(dbl)s+='<line x1="'+(x+4)+'" y1="'+top+'" x2="'+(x+4)+'" y2="'+bot+'" class="ch-str'+(f<0?' off':' on')+'" stroke-width="1.1"'+(f<0?'':' style="--c:var(--n'+((chToneOf(C,CH_OPEN[i]+f)||{sp:[0]}).sp[0])+')"')+'/>';
     if(f<0){s+='<line x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+bot+'" class="ch-str off" stroke-width="'+sw+'"/>';continue;}
     const t=chToneOf(C,CH_OPEN[i]+f),y0=f>0?top+(f-start+1)*dy:top,ym=(y0+bot)/2,P=a=>'M'+x+' '+y0+' Q'+(x+a).toFixed(2)+' '+ym+' '+x+' '+bot;
     if(f>0)s+='<line x1="'+x+'" y1="'+top+'" x2="'+x+'" y2="'+y0+'" class="ch-str" stroke-width="'+sw+'"/>';
@@ -1615,22 +1627,22 @@ function renderChords(){
   const modeSeg='<div class="seg ch-mode">'+[['gen','Generador'],['build','¿Qué acorde es?']].map(([k,t])=>'<button type="button" data-mode="'+k+'" aria-selected="'+(CH.mode===k)+'">'+t+'</button>').join('')+'</div>';
   if(CH.mode==='build'){renderBuilder(v,modeSeg);return;}
   const C=buildChord(CH.r,CH.t,CH.i);CH.i=C.inv;
-  const G=guitarVoicings(C),n=G.list.length;if(CH.v<0||CH.v>=n)CH.v=G.best;const V=G.list[CH.v];
+  const ik=chIk(),O=CHI[ik].open,band=chBand(ik),G=chVoicings(C,ik),n=G.list.length;if(CH.v<0||CH.v>=n)CH.v=G.best;const V=G.list[CH.v];
   const pn=pianoVoicing(C);
   const invLab=j=>j===0?'Fundamental':j+'.ª inv. · '+C.tones[j].lab+' abajo';
   const help=C.inv===0?'Fundamental: la nota que da nombre al acorde ('+chName(C.root.sp)+') está en el bajo.':
     C.inv+'.ª inversión: el mismo acorde con '+chName(C.bass.sp)+' ('+C.bass.lab+') en el bajo. Se escribe '+C.sym+'.';
   const posTxt=V?(V.opens&&V.mn<=4?'Posición abierta':V.barre?'Cejilla en el traste '+V.barre.f:'Desde el traste '+V.mn):'';
-  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Elige la nota, el tipo y la inversión: verás cómo se pone en la guitarra y en el teclado, y podrás escucharlo.</p>'+
+  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Elige la nota, el tipo y la inversión: verás cómo se pone en la guitarra, la bandurria o el laúd y en el teclado, y podrás escucharlo.</p>'+
     '<div class="dk-ch"><div class="ch-head"><div class="ch-title"><b>'+esc(C.name)+'</b><span class="ch-sym">'+esc(C.sym)+'</span></div>'+(C.inv?'<p class="ch-sub">con '+esc(chName(C.bass.sp))+' en el bajo</p>':'')+
     '<div class="ch-tones">'+C.tones.map(t=>'<span class="ch-tone'+(t===C.bass?' bass':'')+'" style="--c:var(--n'+t.sp[0]+')"><b>'+esc(chName(t.sp))+'</b><small>'+t.lab+'</small></span>').join('')+'</div></div>'+
     '<div class="ch-pick"><h3>Nota</h3><div class="ch-roots">'+CH_ROOTS.map(r=>'<button type="button" data-r="'+r.pc+'" aria-pressed="'+(r.pc===CH.r)+'">'+r.b.replace(' ','<br>')+'</button>').join('')+'</div>'+
     '<h3>Tipo</h3><div class="ch-types">'+CH_TYPES.map(t=>'<button type="button" data-t="'+t.k+'" aria-pressed="'+(t.k===CH.t)+'">'+esc(t.b)+'</button>').join('')+'</div>'+
     '<h3>Inversión</h3><div class="ch-types">'+Array.from({length:C.nInv},(_,j)=>'<button type="button" data-i="'+j+'" aria-pressed="'+(j===C.inv)+'">'+invLab(j)+'</button>').join('')+'</div><p class="ch-help">'+esc(help)+'</p></div>'+
-    '<div class="ch-cards"><section class="ch-card"><div class="ch-ch"><h2>Guitarra</h2>'+(n>1?'<div class="ch-pos"><button type="button" id="ch-prev" aria-label="Posición anterior">‹</button><span>'+(CH.v+1)+' de '+n+'</span><button type="button" id="ch-next" aria-label="Posición siguiente">›</button></div>':'')+'</div>'+
-      (V?'<p class="ch-postxt">'+posTxt+'</p><div class="ch-boxw">'+chBoxSVG(C,V)+'</div><p class="ch-note">Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique. × = cuerda que no suena. Toca una cuerda del dibujo para oírla.</p>'+
+    '<div class="ch-cards"><section class="ch-card"><div class="seg ch-inst ch-ins" role="tablist" aria-label="Instrumento">'+Object.keys(CHI).map(k=>'<button type="button" data-ci="'+k+'" aria-selected="'+(k===ik)+'">'+CHI[k].t+'</button>').join('')+'</div><div class="ch-ch"><h2>'+CHI[ik].t+'</h2>'+(n>1?'<div class="ch-pos"><button type="button" id="ch-prev" aria-label="Posición anterior">‹</button><span>'+(CH.v+1)+' de '+n+'</span><button type="button" id="ch-next" aria-label="Posición siguiente">›</button></div>':'')+'</div>'+
+      (V?'<p class="ch-postxt">'+posTxt+'</p><div class="ch-boxw">'+chBoxSVG(C,V,ik)+'</div><p class="ch-note">Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique. × = '+(band?'orden':'cuerda')+' que no suena. '+(band?'Cada orden son dos cuerdas: se pisan y se tocan juntas. '+(ik==='l'?'El laúd se pisa igual que la bandurria y suena una octava más grave. ':''):'')+'Toca una cuerda del dibujo para oírla.</p>'+
         '<div class="ch-play"><button class="btn sm" type="button" data-p="strum">Rasguear</button><button class="btn ghost sm" type="button" data-p="arp">Nota a nota</button></div>'
-       :'<p class="ch-postxt">No hay una forma cómoda de tocar este acorde con esta nota en el bajo. Prueba otra inversión.</p>')+
+       :'<p class="ch-postxt">No hay una forma cómoda de tocar este acorde en '+(ik==='g'?'la guitarra':ik==='b'?'la bandurria':'el laúd')+' con esta nota en el bajo. Prueba otra inversión.</p>')+
     '</section><section class="ch-card"><div class="ch-ch"><h2>Teclado</h2></div><p class="ch-postxt">'+pn.map(m=>chName(chToneOf(C,m).sp)).join(' · ')+'</p><div class="ch-kbw">'+chKeysSVG(C,pn)+'</div><p class="ch-note">Toca una tecla para oírla.</p>'+
       '<div class="ch-play"><button class="btn sm" type="button" data-p="piano">Escuchar en el piano</button><button class="btn ghost sm" type="button" data-p="parp">Nota a nota</button></div></section></div></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
   $$('#v-acordes [data-mode]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.mode;renderChords();});
@@ -1638,9 +1650,10 @@ function renderChords(){
   $$('#v-acordes [data-t]').forEach(b=>b.onclick=()=>{CH.t=b.dataset.t;CH.i=0;CH.v=-1;renderChords();});
   $$('#v-acordes [data-i]').forEach(b=>b.onclick=()=>{CH.i=+b.dataset.i;CH.v=-1;renderChords();});
   const pv=$('#ch-prev'),nx=$('#ch-next');if(pv)pv.onclick=()=>{CH.v=(CH.v-1+n)%n;renderChords();};if(nx)nx.onclick=()=>{CH.v=(CH.v+1)%n;renderChords();};
-  const gNotes=V?V.fr.map((f,i)=>f<0?null:{m:CH_OPEN[i]+f,i}).filter(Boolean):[];
-  $$('#v-acordes [data-p]').forEach(b=>b.onclick=()=>chPlay(b.dataset.p,gNotes,pn));
-  $$('#v-acordes .ch-hit').forEach(r=>r.onclick=()=>{const i=+r.dataset.s,g=gNotes.find(x=>x.i===i);if(g)chPlay('one',[g],pn);});
+  const gNotes=V?V.fr.map((f,i)=>f<0?null:{m:O[i]+f,i}).filter(Boolean):[];
+  $$('#v-acordes [data-ci]').forEach(b=>b.onclick=()=>{S.cfg.chi=b.dataset.ci;saveCfg();CH.v=-1;renderChords();});
+  $$('#v-acordes [data-p]').forEach(b=>b.onclick=()=>chPlay(b.dataset.p,gNotes,pn,band));
+  $$('#v-acordes .ch-hit').forEach(r=>r.onclick=()=>{const i=+r.dataset.s,g=gNotes.find(x=>x.i===i);if(g)chPlay('one',[g],pn,band);});
   $$('#v-acordes .ch-kb [data-m]').forEach(r=>r.onclick=()=>chPlay('key',[],[+r.dataset.m]));
 }
 /* ----- ¿Qué acorde es? (constructor: pones las notas y te dice el nombre) ----- */
@@ -1649,7 +1662,8 @@ const CB_DEF=[[0,0],[0,1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[4,1],[5,0],[6,-1
 const CH_ORDER=['M','m','7','m7','maj7','5','sus4','sus2','6','m6','dim','aug','add9','9','7sus4','dim7','m7b5'];
 const CH_OMIT5=['7','maj7','m7','add9','9'];
 const CB_IV=['unísono','2.ª menor','2.ª mayor','3.ª menor','3.ª mayor','4.ª justa','tritono','5.ª justa','6.ª menor','6.ª mayor','7.ª menor','7.ª mayor'];
-function cbNotes(){return CB.inst==='g'?CB.fr.map((f,i)=>f<0?null:CH_OPEN[i]+f).filter(m=>m!=null):[...CB.keys].sort((a,b)=>a-b);}
+const cbO=()=>(CHI[CB.inst]||CHI.g).open;
+function cbNotes(){return CB.inst!=='k'?CB.fr.map((f,i)=>f<0?null:cbO()[i]+f).filter(m=>m!=null):[...CB.keys].sort((a,b)=>a-b);}
 function chIdentify(notes){
   const pcs=[...new Set(notes.map(m=>((m%12)+12)%12))],bass=notes.length?((Math.min(...notes)%12)+12)%12:-1,out=[],near=[];
   if(pcs.length<2)return{pcs,bass,list:out,near};
@@ -1670,6 +1684,7 @@ function cbNamer(R){ /* nombre bien escrito de cada nota según el acorde recono
   return pc=>map[pc]||{n:chName(CB_DEF[pc]),L:CB_DEF[pc][0],lab:''};
 }
 function cbBoxSVG(nm){
+  const CH_OPEN=cbO();
   const W=250,x0=36,dx=36,top=58,dy=40,nF=5,st=CB.start,bot=top+nF*dy,H=bot+64;
   let s='<svg class="ch-box cb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Mástil: toca para poner o quitar dedos">';
   for(let i=0;i<6;i++){const x=x0+i*dx,f=CB.fr[i],sw=(2.4-i*0.28).toFixed(2);
@@ -1716,43 +1731,46 @@ function renderBuilder(v,modeSeg){
     res='<p class="ch-kicker">Con dos notas</p><div class="ch-title"><b>Intervalo de '+CB_IV[iv]+'</b></div><p class="ch-sub">'+esc(nm(R.bass).n)+' – '+esc(nm(a).n)+'. Añade otra nota para formar un acorde.</p>';}
   else res='<p class="ch-kicker">Sin nombre</p><p class="ch-postxt">No encuentro un acorde con exactamente estas notas.</p>';
   if(R.near.length&&R.pcs.length>=2)res+='<p class="ch-kicker">'+(best?'Y si añades una nota':'Te falta una nota para')+'</p><div class="ch-alts">'+R.near.slice(0,4).map((o,j)=>{const A=buildChord(o.r,o.T.k,0);const add=A.tones.find(t=>t.pc===o.add);return '<button type="button" data-near="'+j+'">+ '+esc(add?chName(add.sp):'')+'<small>'+esc(A.name)+'</small></button>';}).join('')+'</div>';
-  const instSeg='<div class="seg ch-inst">'+[['g','Guitarra'],['k','Teclado']].map(([k,t])=>'<button type="button" data-inst="'+k+'" aria-selected="'+(CB.inst===k)+'">'+t+'</button>').join('')+'</div>';
-  const diag=CB.inst==='g'
-    ?'<div class="ch-ch"><h2>Guitarra</h2><div class="ch-pos"><button type="button" id="cb-prev" aria-label="Trastes más graves">‹</button><span>Trastes '+CB.start+'–'+(CB.start+4)+'</span><button type="button" id="cb-next" aria-label="Trastes más agudos">›</button></div></div><div class="ch-boxw">'+cbBoxSVG(nm)+'</div><p class="ch-note">Toca en el mástil para poner un dedo y vuelve a tocarlo para quitarlo. Arriba de cada cuerda eliges si no suena (×) o suena al aire (○).</p>'
+  const instSeg='<div class="seg ch-inst">'+[['g','Guitarra'],['b','Bandurria'],['l','Laúd'],['k','Teclado']].map(([k,t])=>'<button type="button" data-inst="'+k+'" aria-selected="'+(CB.inst===k)+'">'+t+'</button>').join('')+'</div>';
+  const diag=CB.inst!=='k'
+    ?'<div class="ch-ch"><h2>'+CHI[CB.inst].t+'</h2><div class="ch-pos"><button type="button" id="cb-prev" aria-label="Trastes más graves">‹</button><span>Trastes '+CB.start+'–'+(CB.start+4)+'</span><button type="button" id="cb-next" aria-label="Trastes más agudos">›</button></div></div><div class="ch-boxw">'+cbBoxSVG(nm)+'</div><p class="ch-note">Toca en el mástil para poner un dedo y vuelve a tocarlo para quitarlo. Arriba de cada cuerda eliges si no suena (×) o suena al aire (○).</p>'
     :'<div class="ch-ch"><h2>Teclado</h2></div><div class="ch-kbw">'+cbKeysSVG(nm)+'</div><p class="ch-note">Toca las teclas para encender o apagar notas.</p>';
-  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Pon las notas en la guitarra o en el teclado y te digo qué acorde puede ser.</p>'+instSeg+
+  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Pon las notas en la guitarra, la bandurria, el laúd o el teclado y te digo qué acorde puede ser.</p>'+instSeg+
     '<div class="ch-cards cb-cards"><section class="ch-card">'+diag+'</section><section class="ch-card cb-res">'+res+
     (notes.length?'<p class="ch-note">De grave a agudo: '+order.map(esc).join(' · ')+'</p>':'')+
     '<div class="ch-play">'+(notes.length?'<button class="btn sm" type="button" id="cb-play">Escuchar</button>':'')+(best?'<button class="btn ghost sm" type="button" id="cb-gen">Ver en el generador</button>':'')+(notes.length?'<button class="btn ghost sm" type="button" id="cb-clear">Borrar</button>':'')+'</div></section></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
-  const go=o=>{CH.r=o.r;CH.t=o.T.k;CH.i=o.inv||0;CH.v=-1;CH.mode='gen';renderChords();window.scrollTo(0,0);};
+  const go=o=>{CH.r=o.r;CH.t=o.T.k;CH.i=o.inv||0;CH.v=-1;CH.mode='gen';if(CHI[CB.inst]&&S.cfg.chi!==CB.inst){S.cfg.chi=CB.inst;saveCfg();}renderChords();window.scrollTo(0,0);};
   $$('#v-acordes [data-mode]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.mode;renderChords();});
-  $$('#v-acordes [data-inst]').forEach(b=>b.onclick=()=>{CB.inst=b.dataset.inst;renderChords();});
+  $$('#v-acordes [data-inst]').forEach(b=>b.onclick=()=>{const k=b.dataset.inst;if(k!==CB.inst&&k!=='k'&&CB.inst!=='k')CB.fr=[-1,-1,-1,-1,-1,-1];CB.inst=k;renderChords();});
   const pv=$('#cb-prev'),nx=$('#cb-next');if(pv)pv.onclick=()=>{CB.start=Math.max(1,CB.start-1);renderChords();};if(nx)nx.onclick=()=>{CB.start=Math.min(13,CB.start+1);renderChords();};
   $$('#v-acordes [data-c]').forEach(r=>r.onclick=()=>{const[i,f]=r.dataset.c.split(',').map(Number);CB.fr[i]=CB.fr[i]===f?0:f;renderChords();cbHear(i);});
   $$('#v-acordes [data-o]').forEach(r=>r.onclick=()=>{const i=+r.dataset.o;CB.fr[i]=CB.fr[i]<0?0:-1;renderChords();if(CB.fr[i]===0)cbHear(i);});
   $$('#v-acordes [data-k]').forEach(r=>r.onclick=()=>{const m=+r.dataset.k;if(CB.keys.has(m))CB.keys.delete(m);else CB.keys.add(m);renderChords();if(CB.keys.has(m))chPlay('key',[],[m]);});
   $$('#v-acordes [data-alt]').forEach(b=>b.onclick=()=>go(R.list[+b.dataset.alt]));
   $$('#v-acordes [data-near]').forEach(b=>b.onclick=()=>go(R.near[+b.dataset.near]));
-  const pl=$('#cb-play');if(pl)pl.onclick=()=>{if(CB.inst==='g')chPlay('strum',CB.fr.map((f,i)=>f<0?null:{m:CH_OPEN[i]+f,i}).filter(Boolean),[]);else chPlay('piano',[],cbNotes());};
+  const pl=$('#cb-play');if(pl)pl.onclick=()=>{if(CB.inst!=='k')chPlay('strum',CB.fr.map((f,i)=>f<0?null:{m:cbO()[i]+f,i}).filter(Boolean),[],chBand(CB.inst));else chPlay('piano',[],cbNotes());};
   const gn=$('#cb-gen');if(gn)gn.onclick=()=>go(best);
   const cl=$('#cb-clear');if(cl)cl.onclick=()=>{CB.fr=[-1,-1,-1,-1,-1,-1];CB.keys.clear();renderChords();};
 }
-function cbHear(i){const f=CB.fr[i];if(f>=0)chPlay('one',[{m:CH_OPEN[i]+f,i}],[]);}
+function cbHear(i){const f=CB.fr[i];if(f>=0)chPlay('one',[{m:cbO()[i]+f,i}],[],chBand(CB.inst));}
 
 const CH_STILL=matchMedia('(prefers-reduced-motion: reduce)');
 function chVib(i,t){at(t,()=>{const p=document.getElementById('gs'+i);if(!p)return;p.classList.add('vib');clearTimeout(p._t);p._t=setTimeout(()=>p.classList.remove('vib'),1700);
   const a=p.querySelector('animate');if(a&&!CH_STILL.matches&&a.beginElement){try{a.beginElement();}catch(e){}}});}
 function chFlash(id,t,dur){at(t,()=>{const e=document.getElementById(id);if(!e)return;e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),dur||450);});}
-async function chPlay(kind,gNotes,pn){
+async function chPlay(kind,gNotes,pn,dbl){
   ac();
-  const piano=kind==='piano'||kind==='parp'||kind==='key',bank=piano?'piano':(S.cfg.snd==='espanola'||S.cfg.snd==='guitarra'?S.cfg.snd:'guitarra');
+  const piano=kind==='piano'||kind==='parp'||kind==='key',bank=piano?'piano':dbl?'guitarra':(S.cfg.snd==='espanola'||S.cfg.snd==='guitarra'?S.cfg.snd:'guitarra');
+  /* bandurria y laúd: cuerdas de metal por pares; la segunda de cada orden suena un instante después y algo más flojo */
+  const PN=(m,t,v,l,b)=>{const r=playNote(m,t,v,l,b);if(dbl&&!piano)playNote(m,t+0.012,v*0.6,l,b);return r;};
   const st=SB[bank];if(!st||st.state!=='ready'){const l=$('#ch-load');if(l)l.textContent='Cargando el sonido de '+BANKS[bank].label.toLowerCase()+'…';await loadBank(bank);if(l)l.textContent='';}
   stopAll();const t=AU.ctx.currentTime+0.06;
-  if(kind==='strum')gNotes.forEach((g,j)=>{playNote(g.m,t+j*0.035,0.72,2.8,bank);chFlash('gd'+g.i,t+j*0.035,700);chVib(g.i,t+j*0.035);});
-  else if(kind==='arp')gNotes.forEach((g,j)=>{playNote(g.m,t+j*0.32,0.8,1.4+(gNotes.length-j)*0.32,bank);chFlash('gd'+g.i,t+j*0.32);chVib(g.i,t+j*0.32);});
-  else if(kind==='one')gNotes.forEach(g=>{playNote(g.m,t,0.85,1.6,bank);chFlash('gd'+g.i,t);chVib(g.i,t);});
-  else if(kind==='piano')pn.forEach((m,j)=>{playNote(m,t+j*0.012,0.62,2.4,bank);chFlash('pk'+m,t,800);});
-  else pn.forEach((m,j)=>{playNote(m,t+(kind==='key'?0:j*0.32),0.75,kind==='key'?1.4:1.2+(pn.length-j)*0.32,bank);chFlash('pk'+m,t+(kind==='key'?0:j*0.32));});
+  const sp=dbl?0.025:0.035;
+  if(kind==='strum')gNotes.forEach((g,j)=>{PN(g.m,t+j*sp,0.72,2.8,bank);chFlash('gd'+g.i,t+j*sp,700);chVib(g.i,t+j*sp);});
+  else if(kind==='arp')gNotes.forEach((g,j)=>{PN(g.m,t+j*0.32,0.8,1.4+(gNotes.length-j)*0.32,bank);chFlash('gd'+g.i,t+j*0.32);chVib(g.i,t+j*0.32);});
+  else if(kind==='one')gNotes.forEach(g=>{PN(g.m,t,0.85,1.6,bank);chFlash('gd'+g.i,t);chVib(g.i,t);});
+  else if(kind==='piano')pn.forEach((m,j)=>{PN(m,t+j*0.012,0.62,2.4,bank);chFlash('pk'+m,t,800);});
+  else pn.forEach((m,j)=>{PN(m,t+(kind==='key'?0:j*0.32),0.75,kind==='key'?1.4:1.2+(pn.length-j)*0.32,bank);chFlash('pk'+m,t+(kind==='key'?0:j*0.32));});
 }
 
 /* ============ Afinador ============
