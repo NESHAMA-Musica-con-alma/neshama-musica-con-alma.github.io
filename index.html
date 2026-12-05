@@ -656,6 +656,10 @@ table.adv{min-width:460px}
 .rem{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip-bg)}
 .rem input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--gold);flex:none}
 .rem span{display:grid;gap:2px}.rem b{font:700 15px var(--display)}.rem small{font-size:13px;color:var(--muted)}
+.perks{margin:0;padding:10px 12px 10px 30px;border-radius:12px;background:var(--chip-bg);border:1px solid var(--line);display:grid;gap:4px;font-size:14px;font-weight:600}
+.perks li::marker{color:var(--gold)}
+.nudge{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--chip-bg);border:1px solid var(--line);display:grid;gap:6px;text-align:left}
+.nudge b{font-size:15px}.nudge p{margin:0;font-size:14px;color:var(--muted)}.nudge .btn{justify-self:start}
 .priv summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--muted)}
 .priv p{font-size:13.5px;color:var(--muted);margin:8px 0 0}
 .priv .field{margin-top:8px}
@@ -865,7 +869,7 @@ table.adv{min-width:460px}
 <div class="sheet" id="sheet" hidden><div class="box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="partitura.js?v=17a4aca89f"></script>
+<script src="partitura.js?v=b9e0591972"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -2095,7 +2099,7 @@ async function mtWake(on){
   }catch(e){}
 }
 function mtStart(){
-  const c=ac();mtCfg();
+  logUse('metronomo');const c=ac();mtCfg();
   MT.on=true;MT.i=0;MT.q=[];MT.next=c.currentTime+0.1;
   clearInterval(MT.timer);MT.timer=setInterval(mtPump,25);mtPump();
   cancelAnimationFrame(MT.raf);MT.raf=requestAnimationFrame(mtDraw);
@@ -2199,7 +2203,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MT.on)mtW
 
 const VIEWS=['jugar','acordes','afinar','partitura','ranking','progreso','ajustes'];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},4200);}
-function route(){let h=(location.hash||'').replace('#','');if(h==='metronomo'||h==='afinador'){S.cfg.tool=h==='metronomo'?'mt':'tu';h='afinar';}VIEW=VIEWS.includes(h)?h:'jugar';if(VIEW!=='afinar'&&(TU.on||TU.ref.length)){tuStop();tuRefStop();}if(VIEW!=='afinar')mtStop();if(VIEW!=='partitura'&&window.ptLeave)ptLeave();VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==VIEW;});$$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.v===VIEW?'page':'false'));renderView();}
+/* Cuántas veces se usa cada herramienta: solo un número por visita, sin saber quién (como el afinador) */
+const USED=new Set();
+function logUse(k){if(USED.has(k))return;try{if(!(IS_WEB||hasGas()))return;}catch(e){return;}USED.add(k);gas('logTool',devId(),k).catch(()=>{});}
+function route(){let h=(location.hash||'').replace('#','');if(h==='metronomo'||h==='afinador'){S.cfg.tool=h==='metronomo'?'mt':'tu';h='afinar';}VIEW=VIEWS.includes(h)?h:'jugar';if(VIEW!=='afinar'&&(TU.on||TU.ref.length)){tuStop();tuRefStop();}if(VIEW!=='afinar')mtStop();if(VIEW!=='partitura'&&window.ptLeave)ptLeave();VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==VIEW;});$$('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.v===VIEW?'page':'false'));if(VIEW==='partitura')logUse('partitura');else if(VIEW==='acordes')logUse('acordes');renderView();}
 function setSnd(k){if(!BANKS[k])return;S.cfg.snd=k;saveCfg();updSndBtn();if(ME.snd!==k){ME.snd=k;ME.updated=Date.now();saveMe();}try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}
 /* Si el perfil trae instrumento (por ejemplo, al entrar con tu código en otro móvil), se usa ese */
 function syncSnd(){if(ME.snd&&BANKS[ME.snd]&&S.cfg.snd!==ME.snd){S.cfg.snd=ME.snd;saveCfg();updSndBtn();try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}}
@@ -2211,7 +2218,7 @@ function renderHeader(){
   const b=$('#banner');let html='';
   if(NET.mode==='gas'){
     if(NET.status==='offline')html='<span><b>Sin conexión con el ranking.</b> Puedes jugar; tus partidas se subirán cuando vuelva la conexión.</span>';
-    else if(!NET.registered&&NET.status==='online')html='<span><b>Juegas sin ranking.</b> Toca «Tu nombre», arriba, para entrar con tu código.</span>';
+    else if(!NET.registered&&NET.status==='online')html='<span><b>Juegas sin apuntarte.</b> Toca «Tu nombre», arriba, para apuntarte con un apodo y conservar tus puntos y partituras (o entra con tu código).</span>';
   }
   else if(NET.status==='offline')html='<span><b>Sin ranking compartido.</b> Puedes jugar y tu progreso se guarda en este dispositivo. Para aparecer en el ranking, entra con tu cuenta de Claude desde el enlace que te pasaron.</span>';
   else if(NET.status==='readonly')html='<span><b>Solo lectura.</b> Ves el ranking pero tus partidas no se suben. Pide a quien te pasó el enlace que te dé permiso para participar.</span>';
@@ -2362,9 +2369,9 @@ function renderSettings(){
   '<div class="set"><h3>Neshamá en Instagram</h3><p>Fotos, vídeos y próximas actuaciones del grupo.</p><div><a class="btn ghost sm" href="https://www.instagram.com/neshama.almaymusica/" target="_blank" rel="noopener">@neshama.almaymusica</a></div></div>'+
   '<div class="set"><h3>Ajuste de retraso</h3><p>Los altavoces y auriculares bluetooth tardan en sonar. Calibra una vez en cada móvil u ordenador para que Eco y El silencio midan bien tu ritmo.</p><p><b style="color:var(--text)">'+(S.cfg.calibrated?('Ajuste actual: '+S.cfg.calib+' ms'):'Sin calibrar')+'</b></p><div class="rowx"><button class="btn sm" type="button" id="calib">Calibrar ahora</button>'+(S.cfg.calibrated?'<button class="btn ghost sm" type="button" id="calib-reset">Quitar ajuste</button>':'')+'</div></div>'+
   (NET.mode==='gas'?
-    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin ranking: tu progreso se queda en este dispositivo.</p>')+
+    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin apuntarte: tus puntos y tus partituras se guardan solo en este dispositivo. Apúntate con un apodo (sin email ni contraseña) para conservarlos en cualquier móvil y entrar en el ranking.</p>')+
     (NET.status==='offline'?'<p>Sin conexión ahora mismo.</p>':'')+
-    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Salir en este dispositivo</button>':'<button class="btn sm" type="button" id="join">Entrar en el ranking</button>')+'</div></div>'+
+    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Salir en este dispositivo</button>':'<button class="btn sm" type="button" id="join">Apuntarme con un apodo</button>')+'</div></div>'+
     (NET.registered?(()=>{const idn=loadIdent()||{};return '<div class="set"><h3>Tu código y tu privacidad</h3>'+
       (idn.code?'<p>Tu código personal: <b class="key-mini">'+esc(idn.code.slice(0,4))+'-••••</b></p><div class="rowx"><button class="btn ghost sm" type="button" id="see-key">Ver mi código y mi acceso directo</button></div>'
         :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
@@ -2427,6 +2434,25 @@ function openProfile(first){
     const cc=$('#f-cancel',box);if(cc)cc.onclick=closeSheet;
   });
 }
+
+/* ============ Invitar a apuntarse ============
+   En positivo y sin agobiar: a las 5, 15, 30, 50 y 80 partidas sin apuntarse (y luego cada 40), o al guardar la 2.ª partitura.
+   Como mucho una vez cada 3 días. El contador se queda en el móvil: no se envía a ningún sitio. */
+const NUDGE_K='neshama-nudge',NUDGE_TXT='Para conservar tus puntos y tus partituras en cualquier móvil, apúntate con un apodo. Sin email, sin contraseña y sin tu nombre real.';
+function nudgeDue(game){
+  if(NET.mode!=='gas'||NET.registered)return false;
+  let o={};try{o=JSON.parse(localStorage.getItem(NUDGE_K)||'{}')||{};}catch(e){}
+  if(game)o.g=(o.g||0)+1;
+  const g=o.g||0,ok=!game||[5,15,30,50,80].includes(g)||(g>80&&g%40===0),due=ok&&!(o.last&&Date.now()-o.last<3*864e5);
+  if(due)o.last=Date.now();try{localStorage.setItem(NUDGE_K,JSON.stringify(o));}catch(e){}
+  return due;
+}
+const nudgeHTML=id=>'<div class="nudge"><b>¿Guardamos lo tuyo?</b><p>'+NUDGE_TXT+'</p><button class="btn sm" type="button" id="'+id+'">Apuntarme</button></div>';
+window.askJoin=function(){
+  if(!nudgeDue(false))return;
+  openSheet('<div class="rowx">'+brandMark(40)+'<h2>¿Guardamos lo tuyo?</h2></div><p>'+NUDGE_TXT+'</p><div class="rowx"><button class="btn" type="button" id="aj-ok">Apuntarme</button><button class="btn ghost" type="button" id="aj-no">Ahora no</button></div>',
+    box=>{$('#aj-ok',box).onclick=()=>{closeSheet();openWelcome('new');};$('#aj-no',box).onclick=closeSheet;});
+};
 
 /* ============ Partida ============ */
 const G={active:false,tok:0,onKey:null};
@@ -3579,6 +3605,7 @@ function finishGame(){
   const newB=BADGES.filter(b=>!ME.bd.includes(b.k)&&b.f(ME));newB.forEach(b=>ME.bd.push(b.k));
   ME.updated=Date.now();G.active=false;rnd=Math.random;
   if(NET.mode==='gas'&&!NET.registered)gas('logGame',devId(),G.mode).catch(()=>{});
+  const nudge=nudgeDue(true);
   const rk=rankOf(ME.xp),rankUp=rk.i>G.rankBefore?rk.name:null;
   saveMe();
   const stars=a>=90?3:a>=70?2:a>=50?1:0;
@@ -3595,6 +3622,7 @@ function finishGame(){
   const canNext=!reto&&ME.lv[G.mode]>G.level;
   const shareTxt=(reto?'He hecho el reto del día ('+MODES[G.sub].name+') de la Escuela de Oído de Neshamá':'He jugado a '+MODES[G.mode].name+' (nivel '+G.level+') en la Escuela de Oído de Neshamá')+': '+G.score+' puntos y un '+a+' % de aciertos. ¿Me superas?'+'\n'+(groupLink()||PUBLIC_URL)+IG_LINE;
   $('#g-stage .result').insertAdjacentHTML('beforeend','<a class="btn ghost sm wa" href="'+waLink(shareTxt)+'" target="_blank" rel="noopener">Compartir en WhatsApp</a>');
+  if(nudge){const rs=$('#g-stage .result');if(rs){rs.insertAdjacentHTML('beforeend',nudgeHTML('r-join'));$('#r-join').onclick=()=>{exitGame();openWelcome('new');};}}
   setActions('<button class="btn ghost" type="button" id="r-home">Volver</button>'+(reto?'':'<button class="btn '+(canNext?'ghost':'')+'" type="button" id="r-again">Repetir nivel</button>')+(canNext?'<button class="btn" type="button" id="r-next">Nivel '+(G.level+1)+'</button>':''),{
     'r-home':exitGame,'r-again':()=>startGame(G.mode,G.level),'r-next':()=>startGame(G.mode,G.level+1)});
   playOutro(unlocked||rankUp||newB.length||a>=90?'great':a>=60?'good':'soft');
@@ -3746,7 +3774,8 @@ function openWelcome(tab){
   tab=tab||'new';const tmp={nick:ME.nick||'',av:ME.av||0,insts:ME.nick?myRoles().slice():[]};const isNew=tab==='new';
   openSheet('<div class="rowx">'+brandMark(44)+'<h2>Neshamá · Música con alma</h2></div>'+
     '<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="'+isNew+'" data-w="new">Es mi primera vez</button><button type="button" role="tab" aria-selected="'+(!isNew)+'" data-w="old">Ya tengo código</button></div>'+
-    (isNew?'<p class="muted">Elige cómo te verá el grupo. No hace falta tu nombre real: puede ser un apodo. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier dispositivo.</p>'+
+    (isNew?'<p class="muted">Solo necesitas un <b style="color:var(--text)">apodo</b>: sin email, sin contraseña y sin tu nombre real. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier móvil.</p>'+
+      '<ul class="perks"><li>Tus puntos, niveles e insignias, a salvo aunque cambies de móvil</li><li>Tus partituras guardadas en tu nube</li><li>El ranking y las partituras de tu grupo</li></ul>'+
       profileFields(tmp,true)+
       (NET.inviteGroup?'<p class="chip" style="justify-self:start">Te unes al grupo <b>'+esc(NET.inviteGroup.name)+'</b></p>'
         :'<div class="field gc"><label>¿Con quién vas a jugar?</label><p class="small muted">Cada grupo tiene su propio ranking: tu coro, tu banda o tus amigos. Puedes cambiarte de grupo cuando quieras desde Ajustes.</p>'+
@@ -3755,7 +3784,7 @@ function openWelcome(tab){
       '<div class="field"><label for="f-key">Tu código</label><input type="text" id="f-key" class="key-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>')+
     remBox('f-rem',false)+
     '<p class="small" id="f-err" role="alert" style="color:var(--bad)"></p>'+
-    '<div class="rowx"><button class="btn" type="button" id="f-ok">'+(isNew?'Entrar al ensayo':'Entrar')+'</button><button class="link" type="button" id="f-skip">Jugar sin ranking</button></div>'+
+    '<div class="rowx"><button class="btn" type="button" id="f-ok">'+(isNew?'Entrar al ensayo':'Entrar')+'</button><button class="link" type="button" id="f-skip">Ahora no, solo probar</button></div>'+
     (isNew?'':'<details class="priv"><summary>¿Antes entrabas con nombre y PIN?</summary><p class="small muted">Entra una última vez con ellos: te daremos tu código y tu PIN se borrará.</p><div class="field"><label for="f-nick">Nombre</label><input type="text" id="f-nick" maxlength="20" autocomplete="off"></div><div class="field"><label for="f-pin">PIN</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="f-pin" autocomplete="off"></div><button class="btn ghost sm" type="button" id="f-old" style="justify-self:start">Entrar y recibir mi código</button></details>')+
     privBlock(),
   box=>{
