@@ -869,7 +869,7 @@ table.adv{min-width:460px}
 <div class="sheet" id="sheet" hidden><div class="box" id="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="partitura.js?v=b9e0591972"></script>
+<script src="partitura.js?v=41bd41d636"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -2218,7 +2218,7 @@ function renderHeader(){
   const b=$('#banner');let html='';
   if(NET.mode==='gas'){
     if(NET.status==='offline')html='<span><b>Sin conexión con el ranking.</b> Puedes jugar; tus partidas se subirán cuando vuelva la conexión.</span>';
-    else if(!NET.registered&&NET.status==='online')html='<span><b>Juegas sin apuntarte.</b> Toca «Tu nombre», arriba, para apuntarte con un apodo y conservar tus puntos y partituras (o entra con tu código).</span>';
+    else if(!NET.registered&&NET.status==='online')html='<span><b>Juegas sin apuntarte.</b> Toca «Tu nombre», arriba, para apuntarte con un apodo y conservar tus puntos y partituras en el móvil y en el ordenador (o entra con tu código).</span>';
   }
   else if(NET.status==='offline')html='<span><b>Sin ranking compartido.</b> Puedes jugar y tu progreso se guarda en este dispositivo. Para aparecer en el ranking, entra con tu cuenta de Claude desde el enlace que te pasaron.</span>';
   else if(NET.status==='readonly')html='<span><b>Solo lectura.</b> Ves el ranking pero tus partidas no se suben. Pide a quien te pasó el enlace que te dé permiso para participar.</span>';
@@ -2369,7 +2369,7 @@ function renderSettings(){
   '<div class="set"><h3>Neshamá en Instagram</h3><p>Fotos, vídeos y próximas actuaciones del grupo.</p><div><a class="btn ghost sm" href="https://www.instagram.com/neshama.almaymusica/" target="_blank" rel="noopener">@neshama.almaymusica</a></div></div>'+
   '<div class="set"><h3>Ajuste de retraso</h3><p>Los altavoces y auriculares bluetooth tardan en sonar. Calibra una vez en cada móvil u ordenador para que Eco y El silencio midan bien tu ritmo.</p><p><b style="color:var(--text)">'+(S.cfg.calibrated?('Ajuste actual: '+S.cfg.calib+' ms'):'Sin calibrar')+'</b></p><div class="rowx"><button class="btn sm" type="button" id="calib">Calibrar ahora</button>'+(S.cfg.calibrated?'<button class="btn ghost sm" type="button" id="calib-reset">Quitar ajuste</button>':'')+'</div></div>'+
   (NET.mode==='gas'?
-    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin apuntarte: tus puntos y tus partituras se guardan solo en este dispositivo. Apúntate con un apodo (sin email ni contraseña) para conservarlos en cualquier móvil y entrar en el ranking.</p>')+
+    '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin apuntarte: tus puntos y tus partituras se guardan solo en este dispositivo. Apúntate con un apodo (sin email ni contraseña) para conservarlos en cualquier móvil u ordenador y entrar en el ranking.</p>')+
     (NET.status==='offline'?'<p>Sin conexión ahora mismo.</p>':'')+
     '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Salir en este dispositivo</button>':'<button class="btn sm" type="button" id="join">Apuntarme con un apodo</button>')+'</div></div>'+
     (NET.registered?(()=>{const idn=loadIdent()||{};return '<div class="set"><h3>Tu código y tu privacidad</h3>'+
@@ -2438,7 +2438,7 @@ function openProfile(first){
 /* ============ Invitar a apuntarse ============
    En positivo y sin agobiar: a las 5, 15, 30, 50 y 80 partidas sin apuntarse (y luego cada 40), o al guardar la 2.ª partitura.
    Como mucho una vez cada 3 días. El contador se queda en el móvil: no se envía a ningún sitio. */
-const NUDGE_K='neshama-nudge',NUDGE_TXT='Para conservar tus puntos y tus partituras en cualquier móvil, apúntate con un apodo. Sin email, sin contraseña y sin tu nombre real.';
+const NUDGE_K='neshama-nudge',NUDGE_TXT='Para conservar tus puntos y tus partituras en cualquier móvil u ordenador, apúntate con un apodo. Sin email, sin contraseña y sin tu nombre real.';
 function nudgeDue(game){
   if(NET.mode!=='gas'||NET.registered)return false;
   let o={};try{o=JSON.parse(localStorage.getItem(NUDGE_K)||'{}')||{};}catch(e){}
@@ -3774,8 +3774,8 @@ function openWelcome(tab){
   tab=tab||'new';const tmp={nick:ME.nick||'',av:ME.av||0,insts:ME.nick?myRoles().slice():[]};const isNew=tab==='new';
   openSheet('<div class="rowx">'+brandMark(44)+'<h2>Neshamá · Música con alma</h2></div>'+
     '<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="'+isNew+'" data-w="new">Es mi primera vez</button><button type="button" role="tab" aria-selected="'+(!isNew)+'" data-w="old">Ya tengo código</button></div>'+
-    (isNew?'<p class="muted">Solo necesitas un <b style="color:var(--text)">apodo</b>: sin email, sin contraseña y sin tu nombre real. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier móvil.</p>'+
-      '<ul class="perks"><li>Tus puntos, niveles e insignias, a salvo aunque cambies de móvil</li><li>Tus partituras guardadas en tu nube</li><li>El ranking y las partituras de tu grupo</li></ul>'+
+    (isNew?'<p class="muted">Solo necesitas un <b style="color:var(--text)">apodo</b>: sin email, sin contraseña y sin tu nombre real. Al entrar te daremos tu <b style="color:var(--text)">código personal</b> para volver desde cualquier móvil u ordenador.</p>'+
+      '<ul class="perks"><li>Tus puntos, niveles e insignias, a salvo en el móvil y en el ordenador</li><li>Tus partituras guardadas en tu nube</li><li>El ranking y las partituras de tu grupo</li></ul>'+
       profileFields(tmp,true)+
       (NET.inviteGroup?'<p class="chip" style="justify-self:start">Te unes al grupo <b>'+esc(NET.inviteGroup.name)+'</b></p>'
         :'<div class="field gc"><label>¿Con quién vas a jugar?</label><p class="small muted">Cada grupo tiene su propio ranking: tu coro, tu banda o tus amigos. Puedes cambiarte de grupo cuando quieras desde Ajustes.</p>'+

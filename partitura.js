@@ -3331,7 +3331,7 @@ function saveNow() {
   if (fresh && L.items.filter(x => x.doc).length >= 2 && !cloudOK()) try { if (typeof NET === 'object' && NET.mode === 'gas' && typeof window.askJoin === 'function') setTimeout(() => window.askJoin('pt'), 900); } catch (e) {}
 }
 /* ---------- Mis partituras en la nube (para quien está apuntado) ----------
-   Cada partitura se sube sola a su cuenta (solo notas, letra y ajustes; nunca grabaciones) y se abre desde cualquier móvil
+   Cada partitura se sube sola a su cuenta (solo notas, letra y ajustes; nunca grabaciones) y se abre desde cualquier móvil u ordenador
    entrando con el código. En cada partitura: u = de quién es la copia de la nube, cid = su número allí,
    ct = la versión de este móvil que ya se subió (reloj del móvil), st = la versión de la nube que tenemos (reloj del servidor). */
 const cloudOK = () => { try { return typeof NET === 'object' && NET.mode === 'gas' && !!NET.registered && !!NET.uid && !!NET.token && typeof gas === 'function'; } catch (e) { return false; } };
@@ -3378,7 +3378,7 @@ async function cloudSync(force) {
     const L2 = libLoad(), it2 = L2.items.find(x => x.lid === op.lid);
     if (g && g.ok && it2 && !cloudDirty(it2) && st.lid === op.lid && !wst.on && !rec.on) {
       Object.assign(it2, { doc: g.doc, title: g.title, t: Date.now(), ct: Date.now(), st: g.t, stale: false }); libSave(L2);
-      if (applyDoc(g.doc)) { st.lid = op.lid; afterOpen(); say('Actualizada con los cambios hechos en otro móvil.'); }
+      if (applyDoc(g.doc)) { st.lid = op.lid; afterOpen(); say('Actualizada con los cambios hechos en otro dispositivo.'); }
     }
   }
   cloudPush(); return ch;
@@ -3391,7 +3391,7 @@ async function openCloud(lid, btn) {
   let g = null; if (cloudOK() && it.u === NET.uid) { try { g = await gas('getMine', NET.uid, NET.token, it.cid); } catch (e) { g = null; } }
   if (!g || !g.ok) {
     if (btn) btn.disabled = false;
-    if (it.doc) { closeSheet(); openLocal(lid); say('Sin conexión con tu nube: se abre la copia de este móvil.'); }
+    if (it.doc) { closeSheet(); openLocal(lid); say('Sin conexión con tu nube: se abre la copia de este dispositivo.'); }
     else say('Esta partitura está en tu nube: ábrela cuando tengas conexión.');
     return;
   }
@@ -3427,14 +3427,14 @@ function openMine() {
   if (st.svT) saveNow();
   const L = libLoad(), cl = cloudOK(), uid = cl ? NET.uid : null, sinCuenta = !cl && typeof NET === 'object' && NET.mode === 'gas';
   const items = L.items.filter(it => it.doc || (cl && it.u === uid));
-  const where = it => !cl ? '' : it.u !== uid ? 'solo en este móvil' : !it.doc ? '☁ en tu nube' : cloudDirty(it) ? 'subiendo a tu nube…' : '☁ guardada en tu nube';
+  const where = it => !cl ? '' : it.u !== uid ? 'solo en este dispositivo' : !it.doc ? '☁ en tu nube' : cloudDirty(it) ? 'subiendo a tu nube…' : '☁ guardada en tu nube';
   const li = items.map(it => '<li class="pt-li' + (it.lid === st.lid && !st.demo ? ' on' : '') + '"><button type="button" class="pt-lio" data-open="' + it.lid + '"><b>' + escH(it.title || 'Sin título') + '</b><small>' +
     escH([fmtDate(it.t), it.nv > 1 ? it.nv + ' voces' : '', it.sid ? (it.mine ? 'compartida con el grupo' : 'del grupo') : '', where(it), it.lid === st.lid && !st.demo ? 'abierta' : ''].filter(Boolean).join(' · ')) + '</small></button>' +
-    '<button type="button" class="pt-lid" data-del="' + it.lid + '" aria-label="Borrar «' + escH(it.title || 'Sin título') + '»" title="' + (cl && it.u === uid && it.cid ? 'Borrar de este móvil y de tu nube' : 'Borrar de este dispositivo') + '">✕</button></li>').join('');
+    '<button type="button" class="pt-lid" data-del="' + it.lid + '" aria-label="Borrar «' + escH(it.title || 'Sin título') + '»" title="' + (cl && it.u === uid && it.cid ? 'Borrar de este dispositivo y de tu nube' : 'Borrar de este dispositivo') + '">✕</button></li>').join('');
   openSheet('<h2>Mis partituras</h2>' +
-    (cl ? '<p class="muted">Guardadas en tu cuenta: las abres desde cualquier móvil entrando con tu código. Se guardan las notas, la letra y los ajustes; las grabaciones, no.</p>'
+    (cl ? '<p class="muted">Guardadas en tu cuenta: las abres desde cualquier móvil u ordenador entrando con tu código. Se guardan las notas, la letra y los ajustes; las grabaciones, no.</p>'
       : '<p class="muted">Guardadas solo en este dispositivo: las notas y la letra (las grabaciones no se guardan).</p>' +
-        (sinCuenta && typeof window.openWelcome === 'function' ? '<div class="pt-join"><p>Para conservarlas en cualquier móvil, apúntate con un apodo: sin email ni contraseña.</p><button class="btn sm" type="button" id="pt-ljoin">Apuntarme</button></div>' : '')) +
+        (sinCuenta && typeof window.openWelcome === 'function' ? '<div class="pt-join"><p>Para conservarlas en cualquier móvil u ordenador, apúntate con un apodo: sin email ni contraseña.</p><button class="btn sm" type="button" id="pt-ljoin">Apuntarme</button></div>' : '')) +
     (items.length ? '<ul class="pt-list">' + li + '</ul>' : '<p class="pt-empty2">Todavía no tienes ninguna. Graba, sube o escribe una melodía y se guardará aquí sola.</p>') +
     '<div class="rowx" style="margin-top:12px"><button class="btn ghost" type="button" id="pt-lnew">' + PEN + 'Nueva partitura a mano</button><button class="btn ghost" type="button" id="pt-lclose">Cerrar</button></div>', box => {
     qq('[data-open]', box).forEach(b => b.onclick = () => openCloud(b.dataset.open, b));
@@ -3448,7 +3448,7 @@ function openMine() {
       if (L2.cur === lid) L2.cur = L2.items[0] ? L2.items[0].lid : null;
       libSave(L2); paintLib();
       if (lid === st.lid) { st.lid = null; st.sid = null; st.mine = false; closeSheet(); if (L2.cur) openLocal(L2.cur); else { st.demo = true; const d = E.demoAudio(SR); runAnalysis(d.x, { demo: true, title: 'Himno de la alegría', anchor: { phase: d.phase }, bpm: d.bpm }); } return; }
-      b.closest('li').remove(); say(inCloud ? 'Partitura borrada de este móvil y de tu nube.' : 'Partitura borrada de este dispositivo.');
+      b.closest('li').remove(); say(inCloud ? 'Partitura borrada de este dispositivo y de tu nube.' : 'Partitura borrada de este dispositivo.');
     });
     q('#pt-lnew', box).onclick = () => { closeSheet(); newWritten(); };
     q('#pt-lclose', box).onclick = closeSheet;
