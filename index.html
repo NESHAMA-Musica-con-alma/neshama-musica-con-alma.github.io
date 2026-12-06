@@ -623,6 +623,7 @@ table.adv{min-width:460px}
 .ch-inst{margin:0 0 12px;max-width:420px}
 .ch-ins{margin:0 0 10px;max-width:none}
 .ch-inst button{white-space:nowrap}
+.ch-t4{margin:-2px 0 12px;max-width:340px}.ch-t4 button{white-space:nowrap;font-size:.85rem}
 .cb-inst{max-width:none;flex-wrap:wrap}
 .ch-kicker{margin:0;font:700 12px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .cb-res{align-content:start}
@@ -909,12 +910,12 @@ function fmtWhen(t){const d=new Date(t);const k=dayKey(d);const hm=String(d.getH
 function greet(){const h=new Date().getHours();return h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';}
 
 /* ============ Contenido del juego ============ */
-const INSTR=['Voz','Guitarra','Bajo','Cajón','Congas','Palo de lluvia','Otro'];
-const ROLE_POSS={Voz:'tu voz',Guitarra:'tu guitarra',Bajo:'tu bajo','Cajón':'tu cajón',Congas:'tus congas','Palo de lluvia':'tu palo de lluvia',Otro:'ti'};
-const ROLE_MODES={Voz:['afina','voces','notas','intervalos'],Guitarra:['acordes','funciones','tonica','eco'],Bajo:['lectura','voces','acordes'],'Cajón':['silencio','canon','eco'],Congas:['eco','canon','silencio'],'Palo de lluvia':['silencio','canon','lectura'],Otro:['signos']};
-const ROLE_OPEN={Bajo:[['lectura',7],['voces',2]],'Cajón':[['lectura',3],['lectura',6]],Congas:[['lectura',3],['lectura',6]],'Palo de lluvia':[['lectura',3]],Guitarra:[['funciones',2]]};
-const ROLE_CHEER={Voz:['{n}, así se afina una voz.','Ese oído de cantante promete, {n}.'],Guitarra:['{n}, ese oído de guitarrista se nota.'],Bajo:['{n}, un bajo con este oído sostiene a todo el grupo.'],'Cajón':['{n}, con ese pulso el grupo va tranquilo.'],Congas:['{n}, esas manos llevan el ritmo dentro.'],'Palo de lluvia':['{n}, hasta la lluvia cae a tiempo contigo.']};
-const SECTIONS=[['Voces',['Voz'],0],['Cuerdas',['Guitarra','Bajo'],5],['Percusión',['Cajón','Congas','Palo de lluvia'],1]];
+const INSTR=['Voz','Guitarra','Bajo','Bandurria','Laúd','Timple','Cajón','Congas','Palo de lluvia','Otro'];
+const ROLE_POSS={Voz:'tu voz',Guitarra:'tu guitarra',Bajo:'tu bajo',Bandurria:'tu bandurria','Laúd':'tu laúd',Timple:'tu timple','Cajón':'tu cajón',Congas:'tus congas','Palo de lluvia':'tu palo de lluvia',Otro:'ti'};
+const ROLE_MODES={Voz:['afina','voces','notas','intervalos'],Guitarra:['acordes','funciones','tonica','eco'],Bajo:['lectura','voces','acordes'],Bandurria:['dictado','intervalos','notas','tonica'],'Laúd':['dictado','intervalos','notas','tonica'],Timple:['acordes','funciones','tonica','eco'],'Cajón':['silencio','canon','eco'],Congas:['eco','canon','silencio'],'Palo de lluvia':['silencio','canon','lectura'],Otro:['signos']};
+const ROLE_OPEN={Bajo:[['lectura',7],['voces',2]],'Cajón':[['lectura',3],['lectura',6]],Congas:[['lectura',3],['lectura',6]],'Palo de lluvia':[['lectura',3]],Guitarra:[['funciones',2]],Timple:[['funciones',2]]};
+const ROLE_CHEER={Voz:['{n}, así se afina una voz.','Ese oído de cantante promete, {n}.'],Guitarra:['{n}, ese oído de guitarrista se nota.'],Bajo:['{n}, un bajo con este oído sostiene a todo el grupo.'],Bandurria:['{n}, con ese oído la melodía va segura.'],'Laúd':['{n}, ese laúd tiene buen oído detrás.'],Timple:['{n}, ese oído de timplista se nota.'],'Cajón':['{n}, con ese pulso el grupo va tranquilo.'],Congas:['{n}, esas manos llevan el ritmo dentro.'],'Palo de lluvia':['{n}, hasta la lluvia cae a tiempo contigo.']};
+const SECTIONS=[['Voces',['Voz'],0],['Cuerdas',['Guitarra','Bajo','Bandurria','Laúd','Timple'],5],['Percusión',['Cajón','Congas','Palo de lluvia'],1]];
 const myRoles=()=>(ME.insts&&ME.insts.length?ME.insts:['Voz']);
 function roleOpen(mode,n){for(const r of myRoles()){const o=ROLE_OPEN[r];if(o&&o.some(([m,l])=>m===mode&&l===n))return r;}return null;}
 function roleFor(mode){for(const r of myRoles()){if((ROLE_MODES[r]||[]).includes(mode))return r;}return null;}
@@ -1516,8 +1517,12 @@ const chDeg=(d,iv)=>{let a=((iv-CH_REF[d])%12+12)%12;if(a>6)a-=12;return CH_ACC[
 const CH_OPEN=[40,45,50,55,59,64];
 /* Instrumentos de cuerda del generador. La bandurria y el laúd se pisan igual (el laúd suena una octava más grave)
    y cada orden son dos cuerdas al unísono que se pisan y se tocan juntas. */
-const CHI={g:{t:'Guitarra',open:CH_OPEN},b:{t:'Bandurria',open:[56,61,66,71,76,81]},l:{t:'Laúd',open:[44,49,54,59,64,69]},u:{t:'Ukelele',open:[67,60,64,69]}};
-const chIk=()=>CHI[S.cfg.chi]?S.cfg.chi:'g';
+const CHI={g:{t:'Guitarra',open:CH_OPEN},b:{t:'Bandurria',open:[56,61,66,71,76,81]},l:{t:'Laúd',open:[44,49,54,59,64,69]},u:{t:'Ukelele',open:[67,60,64,69]},
+  /* Timple: Sol-Do-Mi-La-Re (5.ª a 1.ª), todas en una octava; el de 4 cuerdas es el mismo sin el Re */
+  t:{t:'Timple',get open(){return S.cfg.t4?[67,72,64,69]:[67,72,64,69,74];}}};
+const chIk=()=>{if(CHI[S.cfg.chi])return S.cfg.chi;const r=(ME&&ME.insts)||[];return r.includes('Guitarra')?'g':r.includes('Timple')?'t':r.includes('Bandurria')?'b':r.includes('Laúd')?'l':'g';};
+const chReent=k=>k==='u'||k==='t';
+const T4SEG=()=>'<div class="seg ch-t4" role="group" aria-label="Cuerdas del timple">'+[[0,'5 cuerdas'],[1,'4 cuerdas (sin el Re)']].map(([v,t])=>'<button type="button" data-t4="'+v+'" aria-selected="'+(!!S.cfg.t4===!!v)+'">'+t+'</button>').join('')+'</div>';
 const chBand=k=>k==='b'||k==='l';
 const CH={r:0,t:'M',i:0,v:-1,mode:'gen',cache:new Map()};
 function buildChord(rootPc,typeK,inv){
@@ -1532,42 +1537,43 @@ function buildChord(rootPc,typeK,inv){
    todas las notas del acorde (la 5.ª justa se puede omitir en acordes de 4 notas) y como mucho 4 dedos.
    En bandurria y laúd se prefieren 3 o 4 órdenes, hacia las cuerdas agudas, como se tocan los acordes con púa. */
 function guitarVoicings(C){return chVoicings(C,'g');}
-/* Ukelele (Sol-Do-Mi-La, con la 4.ª cuerda aguda): suenan las cuatro cuerdas y no hay un bajo claro, así que en «Fundamental»
-   valen las posiciones de siempre (Do = 0003, Sol = 0232…). En las inversiones, la nota más grave tiene que ser la del bajo. */
-function ukeVoicings(C){
-  const key='u|'+C.sym;if(CH.cache.has(key))return CH.cache.get(key);
-  const O=CHI.u.open,pcs=new Set(C.tones.map(t=>t.pc)),fifth=C.tones.find(t=>t.d===5&&t.iv===7),opt=(C.tones.length>=4&&fifth&&fifth!==C.bass)?fifth.pc:-1,found=new Map();
+/* Ukelele (Sol-Do-Mi-La, con la 4.ª cuerda aguda) y timple (Sol-Do-Mi-La-Re, todo en una octava): suenan todas las cuerdas
+   y no hay un bajo claro, así que en «Fundamental» valen las posiciones de siempre (ukelele: Do = 0003, Sol = 0232…).
+   En las inversiones, la nota más grave tiene que ser la del bajo. */
+function ukeVoicings(C,ik){
+  ik=ik||'u';const O=CHI[ik].open,N=O.length,key=ik+N+'|'+C.sym;if(CH.cache.has(key))return CH.cache.get(key);
+  const pcs=new Set(C.tones.map(t=>t.pc)),fifth=C.tones.find(t=>t.d===5&&t.iv===7),opt=(C.tones.length>=4&&fifth&&fifth!==C.bass)?fifth.pc:-1,found=new Map();
   const test=fr=>{
     const ms=fr.map((f,i)=>O[i]+f),got=new Set(ms.map(m=>m%12));let omitted=false;
     for(const p of pcs)if(!got.has(p)){if(p===opt)omitted=true;else return;}
     if(C.inv>0&&Math.min(...ms)%12!==C.bass.pc)return;
-    const fretted=[0,1,2,3].filter(i=>fr[i]>0),opens=4-fretted.length;let mn=0,fingers=[0,0,0,0],barre=null;
+    const fretted=O.map((_,i)=>i).filter(i=>fr[i]>0),opens=N-fretted.length;let mn=0,fingers=new Array(N).fill(0),barre=null;
     if(fretted.length){
       const fs=fretted.map(i=>fr[i]);mn=Math.min(...fs);const mxf=Math.max(...fs);if(mxf-mn>3)return;if(opens&&mxf>4)return;
       let notes=fretted.slice();const atMin=fretted.filter(i=>fr[i]===mn);
-      if(atMin.length>=2&&fretted.length>=3&&atMin[atMin.length-1]===3&&!opens){barre={f:mn,from:atMin[0],to:3};notes=fretted.filter(i=>!(fr[i]===mn&&i>=atMin[0]));atMin.forEach(i=>{if(i>=atMin[0])fingers[i]=1;});}
+      if(atMin.length>=2&&fretted.length>=3&&atMin[atMin.length-1]===N-1&&!opens){barre={f:mn,from:atMin[0],to:N-1};notes=fretted.filter(i=>!(fr[i]===mn&&i>=atMin[0]));atMin.forEach(i=>{if(i>=atMin[0])fingers[i]=1;});}
       notes.sort((x,y)=>fr[x]-fr[y]||x-y);
       const assign=seq=>{let last=barre?1:0;const out={};for(const i of notes){const base=fr[i]-mn+1;const f=seq?last+1:Math.max(base,last+1);if(f>4)return null;out[i]=f;last=f;}return out;};
       const fa=assign(false)||assign(true);if(!fa)return;for(const i in fa)fingers[i]=fa[i];
     }
     const nf=new Set(fingers.filter(f=>f>0)).size,low=Math.min(...ms)%12===C.root.pc;
-    const sc=8+opens*1.1-mn*0.55-(barre?0.3:0)-(nf>=4&&!barre?0.5:0)-(omitted?1.5:0)+(opens?0.8:0)+(low?0.3:0)-(mn>0&&fretted.length===4&&!barre?0.2:0);
-    const k=fr.join(',');if(!found.has(k)||found.get(k).sc<sc)found.set(k,{fr:fr.slice(),fingers,barre,mn,opens,sc,a:0,b:3});
+    const sc=8+opens*1.1-mn*0.55-(barre?0.3:0)-(nf>=4&&!barre?0.5:0)-(omitted?1.5:0)+(opens?0.8:0)+(low?0.3:0)-(mn>0&&fretted.length>=4&&!barre?0.2:0);
+    const k=fr.join(',');if(!found.has(k)||found.get(k).sc<sc)found.set(k,{fr:fr.slice(),fingers,barre,mn,opens,sc,a:0,b:N-1});
   };
   for(let s0=0;s0<=12;s0++){
     const lo=Math.max(1,s0),hi=s0+3,openOK=s0<=4;
     const cand=O.map(o=>{const r=[];if(openOK&&pcs.has(o%12))r.push(0);for(let f=lo;f<=hi;f++)if(pcs.has((o+f)%12))r.push(f);return r;});
-    const cur=new Array(4),rec=i=>{if(i===4){test(cur);return;}for(const f of cand[i]){cur[i]=f;rec(i+1);}};rec(0);
+    const cur=new Array(N),rec=i=>{if(i===N){test(cur);return;}for(const f of cand[i]){cur[i]=f;rec(i+1);}};rec(0);
   }
   /* la forma que se enseña siempre, si la regla general elige otra */
-  const STD={Em:'0,4,3,2'},std=STD[C.sym]&&found.get(STD[C.sym]);if(std)std.sc=99;
+  const STD=N===4?{Em:'0,4,3,2'}:{},std=STD[C.sym]&&found.get(STD[C.sym]);if(std)std.sc=99;
   const all=[...found.values()].sort((x,y)=>y.sc-x.sc),pick=[];
   for(const v of all){if(pick.length>=6)break;if(pick.some(p=>Math.abs(p.mn-v.mn)<2))continue;pick.push(v);}
   const best=pick[0];pick.sort((x,y)=>x.mn-y.mn);
   const res={list:pick,best:Math.max(0,pick.indexOf(best))};CH.cache.set(key,res);return res;
 }
 function chVoicings(C,ik){
-  if(ik==='u')return ukeVoicings(C);
+  if(chReent(ik))return ukeVoicings(C,ik);
   const band=chBand(ik),CH_OPEN=band?CHI.b.open:CHI.g.open,key=(band?'b|':'')+C.sym;if(CH.cache.has(key))return CH.cache.get(key);
   const pcs=new Set(C.tones.map(t=>t.pc)),fifth=C.tones.find(t=>t.d===5&&t.iv===7),opt=(C.tones.length>=4&&fifth&&fifth!==C.bass)?fifth.pc:-1;
   const minN=C.tones.length<=2?2:3,found=new Map();
@@ -1674,16 +1680,16 @@ function renderChords(){
   const help=C.inv===0?'Fundamental: la nota que da nombre al acorde ('+chName(C.root.sp)+') está en el bajo.':
     C.inv+'.ª inversión: el mismo acorde con '+chName(C.bass.sp)+' ('+C.bass.lab+') en el bajo. Se escribe '+C.sym+'.';
   const posTxt=V?(V.opens&&V.mn<=4?'Posición abierta':V.barre?'Cejilla en el traste '+V.barre.f:'Desde el traste '+V.mn):'';
-  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Elige la nota, el tipo y la inversión: verás cómo se pone en la guitarra, la bandurria, el laúd o el ukelele y en el teclado, y podrás escucharlo.</p>'+
+  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Elige la nota, el tipo y la inversión: verás cómo se pone en la guitarra, la bandurria, el laúd, el ukelele o el timple y en el teclado, y podrás escucharlo.</p>'+
     '<div class="dk-ch"><div class="ch-head"><div class="ch-title"><b>'+esc(C.name)+'</b><span class="ch-sym">'+esc(C.sym)+'</span></div>'+(C.inv?'<p class="ch-sub">con '+esc(chName(C.bass.sp))+' en el bajo</p>':'')+
     '<div class="ch-tones">'+C.tones.map(t=>'<span class="ch-tone'+(t===C.bass?' bass':'')+'" style="--c:var(--n'+t.sp[0]+')"><b>'+esc(chName(t.sp))+'</b><small>'+t.lab+'</small></span>').join('')+'</div></div>'+
     '<div class="ch-pick"><h3>Nota</h3><div class="ch-roots">'+CH_ROOTS.map(r=>'<button type="button" data-r="'+r.pc+'" aria-pressed="'+(r.pc===CH.r)+'">'+r.b.replace(' ','<br>')+'</button>').join('')+'</div>'+
     '<h3>Tipo</h3><div class="ch-types">'+CH_TYPES.map(t=>'<button type="button" data-t="'+t.k+'" aria-pressed="'+(t.k===CH.t)+'">'+esc(t.b)+'</button>').join('')+'</div>'+
     '<h3>Inversión</h3><div class="ch-types">'+Array.from({length:C.nInv},(_,j)=>'<button type="button" data-i="'+j+'" aria-pressed="'+(j===C.inv)+'">'+invLab(j)+'</button>').join('')+'</div><p class="ch-help">'+esc(help)+'</p></div>'+
-    '<div class="ch-cards"><section class="ch-card"><div class="seg ch-inst ch-ins" role="tablist" aria-label="Instrumento">'+Object.keys(CHI).map(k=>'<button type="button" data-ci="'+k+'" aria-selected="'+(k===ik)+'">'+CHI[k].t+'</button>').join('')+'</div><div class="ch-ch"><h2>'+CHI[ik].t+'</h2>'+(n>1?'<div class="ch-pos"><button type="button" id="ch-prev" aria-label="Posición anterior">‹</button><span>'+(CH.v+1)+' de '+n+'</span><button type="button" id="ch-next" aria-label="Posición siguiente">›</button></div>':'')+'</div>'+
-      (V?'<p class="ch-postxt">'+posTxt+'</p><div class="ch-boxw">'+chBoxSVG(C,V,ik)+'</div><p class="ch-note">Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique. × = '+(band?'orden':'cuerda')+' que no suena. '+(band?'Cada orden son dos cuerdas: se pisan y se tocan juntas. '+(ik==='l'?'El laúd se pisa igual que la bandurria y suena una octava más grave. ':''):'')+(ik==='u'?'Afinación Sol-Do-Mi-La, con la 4.ª cuerda (Sol) aguda: por eso el ukelele no tiene un bajo claro y en «Fundamental» salen las posiciones de siempre. ':'')+'Toca una cuerda del dibujo para oírla.</p>'+
+    '<div class="ch-cards"><section class="ch-card"><div class="seg ch-inst ch-ins" role="tablist" aria-label="Instrumento">'+Object.keys(CHI).map(k=>'<button type="button" data-ci="'+k+'" aria-selected="'+(k===ik)+'">'+CHI[k].t+'</button>').join('')+'</div>'+(ik==='t'?T4SEG():'')+'<div class="ch-ch"><h2>'+CHI[ik].t+'</h2>'+(n>1?'<div class="ch-pos"><button type="button" id="ch-prev" aria-label="Posición anterior">‹</button><span>'+(CH.v+1)+' de '+n+'</span><button type="button" id="ch-next" aria-label="Posición siguiente">›</button></div>':'')+'</div>'+
+      (V?'<p class="ch-postxt">'+posTxt+'</p><div class="ch-boxw">'+chBoxSVG(C,V,ik)+'</div><p class="ch-note">Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique. × = '+(band?'orden':'cuerda')+' que no suena. '+(band?'Cada orden son dos cuerdas: se pisan y se tocan juntas. '+(ik==='l'?'El laúd se pisa igual que la bandurria y suena una octava más grave. ':''):'')+(ik==='u'?'Afinación Sol-Do-Mi-La, con la 4.ª cuerda (Sol) aguda: por eso el ukelele no tiene un bajo claro y en «Fundamental» salen las posiciones de siempre. ':'')+(ik==='t'?'Afinación Sol-Do-Mi-La'+(S.cfg.t4?'':'-Re')+', todas las cuerdas dentro de una octava: el timple no tiene un bajo claro, así que en «Fundamental» salen las posiciones de siempre. ':'')+'Toca una cuerda del dibujo para oírla.</p>'+
         '<div class="ch-play"><button class="btn sm" type="button" data-p="strum">Rasguear</button><button class="btn ghost sm" type="button" data-p="arp">Nota a nota</button></div>'
-       :'<p class="ch-postxt">No hay una forma cómoda de tocar este acorde en '+(ik==='g'?'la guitarra':ik==='b'?'la bandurria':ik==='u'?'el ukelele':'el laúd')+' con esta nota en el bajo. Prueba otra inversión.</p>')+
+       :'<p class="ch-postxt">No hay una forma cómoda de tocar este acorde en '+(ik==='g'?'la guitarra':ik==='b'?'la bandurria':ik==='u'?'el ukelele':ik==='t'?'el timple':'el laúd')+' con esta nota en el bajo. Prueba otra inversión.</p>')+
     '</section><section class="ch-card"><div class="ch-ch"><h2>Teclado</h2></div><p class="ch-postxt">'+pn.map(m=>chName(chToneOf(C,m).sp)).join(' · ')+'</p><div class="ch-kbw">'+chKeysSVG(C,pn)+'</div><p class="ch-note">Toca una tecla para oírla.</p>'+
       '<div class="ch-play"><button class="btn sm" type="button" data-p="piano">Escuchar en el piano</button><button class="btn ghost sm" type="button" data-p="parp">Nota a nota</button></div></section></div></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
   $$('#v-acordes [data-mode]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.mode;renderChords();});
@@ -1693,6 +1699,7 @@ function renderChords(){
   const pv=$('#ch-prev'),nx=$('#ch-next');if(pv)pv.onclick=()=>{CH.v=(CH.v-1+n)%n;renderChords();};if(nx)nx.onclick=()=>{CH.v=(CH.v+1)%n;renderChords();};
   const gNotes=V?V.fr.map((f,i)=>f<0?null:{m:O[i]+f,i}).filter(Boolean):[];
   $$('#v-acordes [data-ci]').forEach(b=>b.onclick=()=>{S.cfg.chi=b.dataset.ci;saveCfg();CH.v=-1;renderChords();});
+  $$('#v-acordes [data-t4]').forEach(b=>b.onclick=()=>{S.cfg.t4=b.dataset.t4==='1';saveCfg();CH.v=-1;renderChords();});
   $$('#v-acordes [data-p]').forEach(b=>b.onclick=()=>chPlay(b.dataset.p,gNotes,pn,ik));
   $$('#v-acordes .ch-hit').forEach(r=>r.onclick=()=>{const i=+r.dataset.s,g=gNotes.find(x=>x.i===i);if(g)chPlay('one',[g],pn,ik);});
   $$('#v-acordes .ch-kb [data-m]').forEach(r=>r.onclick=()=>chPlay('key',[],[+r.dataset.m]));
@@ -1759,6 +1766,7 @@ function cbKeysSVG(nm){
   return s+'</svg>';
 }
 function renderBuilder(v,modeSeg){
+  if(CB.inst!=='k'&&CB.fr.length!==cbO().length)CB.fr=new Array(cbO().length).fill(-1);
   const notes=cbNotes(),R=chIdentify(notes),nm=cbNamer(R),best=R.list[0];
   const order=notes.slice().sort((a,b)=>a-b).map(m=>nm(m%12).n);
   let res;
@@ -1772,17 +1780,18 @@ function renderBuilder(v,modeSeg){
     res='<p class="ch-kicker">Con dos notas</p><div class="ch-title"><b>Intervalo de '+CB_IV[iv]+'</b></div><p class="ch-sub">'+esc(nm(R.bass).n)+' – '+esc(nm(a).n)+'. Añade otra nota para formar un acorde.</p>';}
   else res='<p class="ch-kicker">Sin nombre</p><p class="ch-postxt">No encuentro un acorde con exactamente estas notas.</p>';
   if(R.near.length&&R.pcs.length>=2)res+='<p class="ch-kicker">'+(best?'Y si añades una nota':'Te falta una nota para')+'</p><div class="ch-alts">'+R.near.slice(0,4).map((o,j)=>{const A=buildChord(o.r,o.T.k,0);const add=A.tones.find(t=>t.pc===o.add);return '<button type="button" data-near="'+j+'">+ '+esc(add?chName(add.sp):'')+'<small>'+esc(A.name)+'</small></button>';}).join('')+'</div>';
-  const instSeg='<div class="seg ch-inst cb-inst">'+[['g','Guitarra'],['b','Bandurria'],['l','Laúd'],['u','Ukelele'],['k','Teclado']].map(([k,t])=>'<button type="button" data-inst="'+k+'" aria-selected="'+(CB.inst===k)+'">'+t+'</button>').join('')+'</div>';
+  const instSeg='<div class="seg ch-inst cb-inst">'+[['g','Guitarra'],['b','Bandurria'],['l','Laúd'],['u','Ukelele'],['t','Timple'],['k','Teclado']].map(([k,t])=>'<button type="button" data-inst="'+k+'" aria-selected="'+(CB.inst===k)+'">'+t+'</button>').join('')+'</div>';
   const diag=CB.inst!=='k'
-    ?'<div class="ch-ch"><h2>'+CHI[CB.inst].t+'</h2><div class="ch-pos"><button type="button" id="cb-prev" aria-label="Trastes más graves">‹</button><span>Trastes '+CB.start+'–'+(CB.start+4)+'</span><button type="button" id="cb-next" aria-label="Trastes más agudos">›</button></div></div><div class="ch-boxw">'+cbBoxSVG(nm)+'</div><p class="ch-note">Toca en el mástil para poner un dedo y vuelve a tocarlo para quitarlo. Arriba de cada cuerda eliges si no suena (×) o suena al aire (○).</p>'
+    ?(CB.inst==='t'?T4SEG():'')+'<div class="ch-ch"><h2>'+CHI[CB.inst].t+'</h2><div class="ch-pos"><button type="button" id="cb-prev" aria-label="Trastes más graves">‹</button><span>Trastes '+CB.start+'–'+(CB.start+4)+'</span><button type="button" id="cb-next" aria-label="Trastes más agudos">›</button></div></div><div class="ch-boxw">'+cbBoxSVG(nm)+'</div><p class="ch-note">Toca en el mástil para poner un dedo y vuelve a tocarlo para quitarlo. Arriba de cada cuerda eliges si no suena (×) o suena al aire (○).</p>'
     :'<div class="ch-ch"><h2>Teclado</h2></div><div class="ch-kbw">'+cbKeysSVG(nm)+'</div><p class="ch-note">Toca las teclas para encender o apagar notas.</p>';
-  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Pon las notas en la guitarra, la bandurria, el laúd, el ukelele o el teclado y te digo qué acorde puede ser.</p>'+instSeg+
+  v.innerHTML='<h1 class="vh">Acordes</h1>'+modeSeg+'<p class="muted ch-lead">Pon las notas en la guitarra, la bandurria, el laúd, el ukelele, el timple o el teclado y te digo qué acorde puede ser.</p>'+instSeg+
     '<div class="ch-cards cb-cards"><section class="ch-card">'+diag+'</section><section class="ch-card cb-res">'+res+
     (notes.length?'<p class="ch-note">De grave a agudo: '+order.map(esc).join(' · ')+'</p>':'')+
     '<div class="ch-play">'+(notes.length?'<button class="btn sm" type="button" id="cb-play">Escuchar</button>':'')+(best?'<button class="btn ghost sm" type="button" id="cb-gen">Ver en el generador</button>':'')+(notes.length?'<button class="btn ghost sm" type="button" id="cb-clear">Borrar</button>':'')+'</div></section></div><p class="ch-load" id="ch-load" aria-live="polite"></p>';
   const go=o=>{CH.r=o.r;CH.t=o.T.k;CH.i=o.inv||0;CH.v=-1;CH.mode='gen';if(CHI[CB.inst]&&S.cfg.chi!==CB.inst){S.cfg.chi=CB.inst;saveCfg();}renderChords();window.scrollTo(0,0);};
   $$('#v-acordes [data-mode]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.mode;renderChords();});
   $$('#v-acordes [data-inst]').forEach(b=>b.onclick=()=>{const k=b.dataset.inst;if(k!==CB.inst&&k!=='k')CB.fr=new Array(CHI[k].open.length).fill(-1);CB.inst=k;renderChords();});
+  $$('#v-acordes [data-t4]').forEach(b=>b.onclick=()=>{S.cfg.t4=b.dataset.t4==='1';saveCfg();CB.fr=new Array(cbO().length).fill(-1);renderChords();});
   const pv=$('#cb-prev'),nx=$('#cb-next');if(pv)pv.onclick=()=>{CB.start=Math.max(1,CB.start-1);renderChords();};if(nx)nx.onclick=()=>{CB.start=Math.min(13,CB.start+1);renderChords();};
   $$('#v-acordes [data-c]').forEach(r=>r.onclick=()=>{const[i,f]=r.dataset.c.split(',').map(Number);CB.fr[i]=CB.fr[i]===f?0:f;renderChords();cbHear(i);});
   $$('#v-acordes [data-o]').forEach(r=>r.onclick=()=>{const i=+r.dataset.o;CB.fr[i]=CB.fr[i]<0?0:-1;renderChords();if(CB.fr[i]===0)cbHear(i);});
@@ -1801,12 +1810,12 @@ function chVib(i,t){at(t,()=>{const p=document.getElementById('gs'+i);if(!p)retu
 function chFlash(id,t,dur){at(t,()=>{const e=document.getElementById(id);if(!e)return;e.classList.add('lit');setTimeout(()=>e.classList.remove('lit'),dur||450);});}
 async function chPlay(kind,gNotes,pn,ik){
   ac();
-  const dbl=chBand(ik),piano=kind==='piano'||kind==='parp'||kind==='key',bank=piano?'piano':dbl?'guitarra':ik==='u'?'espanola':(S.cfg.snd==='espanola'||S.cfg.snd==='guitarra'?S.cfg.snd:'guitarra');
+  const dbl=chBand(ik),piano=kind==='piano'||kind==='parp'||kind==='key',bank=piano?'piano':dbl?'guitarra':chReent(ik)?'espanola':(S.cfg.snd==='espanola'||S.cfg.snd==='guitarra'?S.cfg.snd:'guitarra');
   /* bandurria y laúd: cuerdas de metal por pares; la segunda de cada orden suena un instante después y algo más flojo */
   const PN=(m,t,v,l,b)=>{const r=playNote(m,t,v,l,b);if(dbl&&!piano)playNote(m,t+0.012,v*0.6,l,b);return r;};
   const st=SB[bank];if(!st||st.state!=='ready'){const l=$('#ch-load');if(l)l.textContent='Cargando el sonido de '+BANKS[bank].label.toLowerCase()+'…';await loadBank(bank);if(l)l.textContent='';}
   stopAll();const t=AU.ctx.currentTime+0.06;
-  const sp=dbl||ik==='u'?0.025:0.035;
+  const sp=dbl||chReent(ik)?0.025:0.035;
   if(kind==='strum')gNotes.forEach((g,j)=>{PN(g.m,t+j*sp,0.72,2.8,bank);chFlash('gd'+g.i,t+j*sp,700);chVib(g.i,t+j*sp);});
   else if(kind==='arp')gNotes.forEach((g,j)=>{PN(g.m,t+j*0.32,0.8,1.4+(gNotes.length-j)*0.32,bank);chFlash('gd'+g.i,t+j*0.32);chVib(g.i,t+j*0.32);});
   else if(kind==='one')gNotes.forEach(g=>{PN(g.m,t,0.85,1.6,bank);chFlash('gd'+g.i,t);chVib(g.i,t);});
@@ -1828,6 +1837,9 @@ const TUNS={
   ukelele:{t:'Ukelele',cfg:{fmin:80,fmax:1400,T:0.06,lp:2000},opts:[
     {k:'high',t:'Sol agudo',s:[67,60,64,69],d:'La afinación habitual: la 4.ª cuerda (Sol) suena más aguda que la 3.ª.'},
     {k:'low',t:'Sol grave',s:[55,60,64,69],d:'La 4.ª cuerda (Sol) una octava más grave: suena más lleno.'}]},
+  timple:{t:'Timple',cfg:{fmin:80,fmax:1400,T:0.06,lp:2000},opts:[
+    {k:'t5',t:'5 cuerdas',s:[67,72,64,69,74],d:'Sol, Do, Mi, La, Re, de la 5.ª a la 1.ª, todas dentro de una octava: el Sol y el Do suenan más agudos que el Mi.'},
+    {k:'t4',t:'4 cuerdas',s:[67,72,64,69],d:'El mismo timple sin la 1.ª cuerda (Re), como se toca en La Palma y en el norte de Tenerife.'}]},
   bandurria:{t:'Bandurria',cfg:{fmin:80,fmax:1400,T:0.06,lp:2000},opts:[
     {k:'band',t:'Bandurria',s:[56,61,66,71,76,81]},
     {k:'laud',t:'Laúd',s:[44,49,54,59,64,69],d:'Las mismas notas que la bandurria, una octava más grave.'}],
@@ -1836,8 +1848,8 @@ const TUNS={
 };
 const TU={on:false,busy:false,st:null,src:null,an:null,sink:null,raw:null,x:null,D:1,N:1024,raf:0,last:0,hist:[],pend:null,cur:null,
   lock:-1,done:new Set(),okI:-1,okSince:0,refUntil:0,ref:[],floor:0.002,lvl:0,err:'',logged:false};
-function tuDefInst(){const ins=(ME&&ME.insts)||[];return ins.includes('Guitarra')?'guitarra':ins.includes('Bajo')?'bajo':'guitarra';}
-function tuSel(){const c=S.cfg.tun||{},i=TUNS[c.i]?c.i:tuDefInst(),I=TUNS[i],o=I.opts?(I.opts.find(x=>x.k===c.o)||I.opts[0]):null;return{i,I,o};}
+function tuDefInst(){const ins=(ME&&ME.insts)||[];return ins.includes('Guitarra')?'guitarra':ins.includes('Timple')?'timple':ins.includes('Bandurria')||ins.includes('Laúd')?'bandurria':ins.includes('Bajo')?'bajo':'guitarra';}
+function tuSel(){const c=S.cfg.tun||{},i=TUNS[c.i]?c.i:tuDefInst(),I=TUNS[i],ins=(ME&&ME.insts)||[],dk=i==='bandurria'&&!c.i&&ins.includes('Laúd')&&!ins.includes('Bandurria')?'laud':'',o=I.opts?(I.opts.find(x=>x.k===(c.o||dk))||I.opts[0]):null;return{i,I,o};}
 const tuA4=()=>{const a=+S.cfg.a4;return a>=415&&a<=466?a:440;};
 const tuF=m=>tuA4()*Math.pow(2,(m-69)/12);
 const fmtHz=f=>f.toFixed(1).replace('.',',')+' Hz';
@@ -2299,6 +2311,9 @@ function suggestions(){
   const R={
     Voz:[['afina',lv.afina,'Que el coro suene como una sola voz: entrena la afinación.'],['voces',lv.voces,'Aprende a oír tu línea dentro del acorde.']],
     Guitarra:[['funciones',Math.max(lv.funciones,2),'Reconoce de oído qué función tiene cada acorde que tocas.'],['acordes',lv.acordes,'Distingue de oído mayor, menor, séptima y disminuido.']],
+    Bandurria:[['dictado',lv.dictado,'Escribe de oído las melodías que tocas.'],['intervalos',lv.intervalos,'Reconoce de oído los saltos de la melodía.']],
+    'Laúd':[['dictado',lv.dictado,'Escribe de oído las melodías que tocas.'],['intervalos',lv.intervalos,'Reconoce de oído los saltos de la melodía.']],
+    Timple:[['acordes',lv.acordes,'Distingue de oído mayor, menor, séptima y disminuido.'],['funciones',Math.max(lv.funciones,2),'Reconoce de oído qué función tiene cada acorde que tocas.']],
     Bajo:[['lectura',7,'La clave de fa, abierta para ti desde el principio.'],['voces',Math.max(lv.voces,2),'La voz del bajo dentro del acorde, abierta para ti.']],
     'Cajón':[['silencio',lv.silencio,'Que el pulso no se mueva aunque la música calle.'],['canon',lv.canon,'Entra justo a tiempo, como en un canon.']],
     Congas:[['eco',lv.eco,'Repite ritmos con corcheas y contratiempos.'],['canon',lv.canon,'Entra justo a tiempo, como en un canon.']],
@@ -3988,7 +4003,7 @@ function openShare(){
   const g=NET.group||{},hasG=NET.mode==='gas'&&!!g.code&&!!NET.appUrl&&NET.registered&&!isFreeG();let mode='tool';
   const link=()=>mode==='grp'?groupLink():toolLink();
   const text=()=>(mode==='grp'?'Únete a «'+g.name+'» en Neshamá · Música con alma: entrena el oído, el ritmo y los acordes jugando, y compite en el ranking del grupo.'
-    :'Entrena el oído, el ritmo y los acordes con Neshamá · Música con alma: juegos de oído y ritmo, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele y bandurria, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
+    :'Entrena el oído, el ritmo y los acordes con Neshamá · Música con alma: juegos de oído y ritmo, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele, bandurria, laúd y timple, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Compartir</h2><button class="btn sm" type="button" id="sh-close">Cerrar</button></div>'+
     (hasG?'<div class="seg" id="sh-mode"><button type="button" data-m="tool" aria-pressed="true">Solo la herramienta</button><button type="button" data-m="grp" aria-pressed="false">Que se una a «'+esc(g.name)+'»</button></div>':'')+
     '<p class="muted" id="sh-desc"></p><div class="qr-box"><div id="sh-qr" class="qr">Generando el QR…</div><div class="qr-code" id="sh-code" hidden><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+
