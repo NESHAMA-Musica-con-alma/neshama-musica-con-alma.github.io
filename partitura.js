@@ -1,4 +1,4 @@
-/* ===== Partitura: de melodía a partitura. Pestaña propia de la Escuela de Oído Neshamá.
+/* ===== Partitura: de melodía a partitura. Pestaña propia del Ensayo de bolsillo de Neshamá.
    Todo va dentro de esta función: solo deja fuera renderPartitura() y ptLeave(). ===== */
 (function(){
 "use strict";
@@ -3062,7 +3062,7 @@ async function savePdf() {
     const pages = doc.getNumberOfPages();
     for (let pgn = 1; pgn <= pages; pgn++) {
       doc.setPage(pgn); doc.setFontSize(8); doc.setTextColor(140);
-      doc.text('Escuela de Oído Neshamá · Música con alma', G.M, G.PH - 20);
+      doc.text('Ensayo de bolsillo · Neshamá · Música con alma', G.M, G.PH - 20);
       if (pages > 1) doc.text(pgn + ' / ' + pages, G.PW - G.M, G.PH - 20, { align: 'right' });
     }
     doc.setPage(1); doc.setFontSize(10); doc.setTextColor(40); doc.text((st.meter === '6/8' ? 'Negra con puntillo' : 'Negra') + ' = ' + Math.round(st.bpm), G.M, G.M + 26);

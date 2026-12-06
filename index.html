@@ -872,7 +872,7 @@ table.adv{min-width:460px}
 
 <script>/* Letras y librerías: alojadas en la propia web, sin pedir nada a otros servidores */
 const LIB=f=>((window.google&&google.script&&google.script.run)?'https://neshama-musica-con-alma.github.io/':'')+'lib/'+f;</script>
-<script src="partitura.js?v=0c66379385"></script>
+<script src="partitura.js?v=6a166209b3"></script>
 <script>
 "use strict";
 /* ============ Utilidades ============ */
@@ -2465,7 +2465,7 @@ function bindLooks(box,tmp){
 const cleanNick=s=>String(s||'').replace(/^[=+\-@\s]+/,'').trim().replace(/\s+/g,' ').slice(0,20);
 function openProfile(first){
   const tmp={nick:ME.nick,av:ME.av,insts:ME.nick?myRoles().slice():[]};
-  openSheet('<div class="rowx">'+brandMark(44)+'<h2>'+(first?'Bienvenido a la escuela de oído':'Mi perfil')+'</h2></div>'+
+  openSheet('<div class="rowx">'+brandMark(44)+'<h2>'+(first?'Bienvenido a tu ensayo de bolsillo':'Mi perfil')+'</h2></div>'+
     (first?'<p class="muted">Elige cómo te verá el resto del grupo en el ranking.</p>':'')+profileFields(tmp,true)+
     '<p class="small" id="f-err" role="alert" style="color:var(--bad)"></p><div class="rowx">'+(first?'':'<button class="btn ghost" type="button" id="f-cancel">Cancelar</button>')+'<button class="btn" type="button" id="f-ok">'+(first?'Entrar al ensayo':'Guardar')+'</button></div>',
   box=>{
@@ -3672,7 +3672,7 @@ function finishGame(){
     (!reto&&!unlocked&&a<80&&G.level===ME.lv[G.mode]&&G.level<MODES[G.mode].levels.length?'<p class="muted">Con un 80 % pasas al siguiente nivel. ¡A por otra!</p>':'')+
     (note?'<p class="muted">'+note+'</p>':'')+'</div>';
   const canNext=!reto&&ME.lv[G.mode]>G.level;
-  const shareTxt=(reto?'He hecho el reto del día ('+MODES[G.sub].name+') de la Escuela de Oído de Neshamá':'He jugado a '+MODES[G.mode].name+' (nivel '+G.level+') en la Escuela de Oído de Neshamá')+': '+G.score+' puntos y un '+a+' % de aciertos. ¿Me superas?'+'\n'+(groupLink()||PUBLIC_URL)+IG_LINE;
+  const shareTxt=(reto?'He hecho el reto del día ('+MODES[G.sub].name+') del Ensayo de bolsillo de Neshamá':'He jugado a '+MODES[G.mode].name+' (nivel '+G.level+') en el Ensayo de bolsillo de Neshamá')+': '+G.score+' puntos y un '+a+' % de aciertos. ¿Me superas?'+'\n'+(groupLink()||PUBLIC_URL)+IG_LINE;
   $('#g-stage .result').insertAdjacentHTML('beforeend','<a class="btn ghost sm wa" href="'+waLink(shareTxt)+'" target="_blank" rel="noopener">Compartir en WhatsApp</a>');
   if(nudge){const rs=$('#g-stage .result');if(rs){rs.insertAdjacentHTML('beforeend',nudgeHTML('r-join'));$('#r-join').onclick=()=>{exitGame();openWelcome('new');};}}
   setActions('<button class="btn ghost" type="button" id="r-home">Volver</button>'+(reto?'':'<button class="btn '+(canNext?'ghost':'')+'" type="button" id="r-again">Repetir nivel</button>')+(canNext?'<button class="btn" type="button" id="r-next">Nivel '+(G.level+1)+'</button>':''),{
@@ -4002,8 +4002,8 @@ const toolLink=()=>IS_WEB?APP_HOME:(NET.appUrl||PUBLIC_URL);
 function openShare(){
   const g=NET.group||{},hasG=NET.mode==='gas'&&!!g.code&&!!NET.appUrl&&NET.registered&&!isFreeG();let mode='tool';
   const link=()=>mode==='grp'?groupLink():toolLink();
-  const text=()=>(mode==='grp'?'Únete a «'+g.name+'» en Neshamá · Música con alma: entrena el oído, el ritmo y los acordes jugando, y compite en el ranking del grupo.'
-    :'Entrena el oído, el ritmo y los acordes con Neshamá · Música con alma: juegos de oído y ritmo, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele, bandurria, laúd y timple, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
+  const text=()=>(mode==='grp'?'Únete a «'+g.name+'» en el Ensayo de bolsillo de Neshamá · Música con alma: entrena la escucha, el ritmo y los acordes jugando, y compite en el ranking del grupo.'
+    :'Tu ensayo de bolsillo con Neshamá · Música con alma: entrena la escucha, el ritmo y los acordes con juegos, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele, bandurria, laúd y timple, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Compartir</h2><button class="btn sm" type="button" id="sh-close">Cerrar</button></div>'+
     (hasG?'<div class="seg" id="sh-mode"><button type="button" data-m="tool" aria-pressed="true">Solo la herramienta</button><button type="button" data-m="grp" aria-pressed="false">Que se una a «'+esc(g.name)+'»</button></div>':'')+
     '<p class="muted" id="sh-desc"></p><div class="qr-box"><div id="sh-qr" class="qr">Generando el QR…</div><div class="qr-code" id="sh-code" hidden><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+
@@ -4024,7 +4024,7 @@ function openShare(){
     paint();
   },true);
 }
-function inviteText(){const gn=NET.group&&NET.group.name;return (gn?'Únete a «'+gn+'» en la Escuela de Oído de Neshamá':'Únete a la Escuela de Oído de Neshamá')+': entrena el oído, el ritmo y el solfeo jugando, y compite en el ranking del grupo.'+(groupLink()?'\n'+groupLink():'')+IG_LINE;}
+function inviteText(){const gn=NET.group&&NET.group.name;return (gn?'Únete a «'+gn+'» en el Ensayo de bolsillo de Neshamá':'Únete al Ensayo de bolsillo de Neshamá')+': entrena la escucha, el ritmo y el solfeo jugando, y compite en el ranking del grupo.'+(groupLink()?'\n'+groupLink():'')+IG_LINE;}
 
 /* ============ Arranque ============ */
 function start(data){
