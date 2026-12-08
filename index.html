@@ -652,6 +652,10 @@ table.adv{min-width:460px}
 .gc-opts button[aria-checked="true"]::before{border:5px solid var(--gold)}
 .gc-opts b{font:700 15px var(--display)}
 .gc-opts small{font-size:13px;color:var(--muted)}
+.sh-opts b{display:flex;align-items:center;gap:7px}.sh-opts b svg{flex:none}
+.sh-opts .sh-lock[aria-checked="true"]{border-color:var(--orange);box-shadow:0 0 0 3px rgba(212,106,38,.18)}.sh-opts .sh-lock[aria-checked="true"]::before{border-color:var(--orange)}
+.sh-warn{color:var(--orange);display:inline-flex;align-items:center;gap:5px}.sh-warn svg{flex:none}
+.qr-box.lock{border:2px solid var(--orange)}.qr-code .sh-app{font-size:20px;letter-spacing:0}
 #gc-box{display:grid;gap:6px}
 #gc-box:empty{display:none}
 .rem{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip-bg)}
@@ -835,7 +839,7 @@ table.adv{min-width:460px}
     <section class="view" id="v-progreso" hidden></section>
     <section class="view" id="v-ajustes" hidden></section>
   </main>
-  <footer class="ig-foot"><button class="btn ghost sm" type="button" data-share><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Compartir la herramienta</button><a class="btn ghost sm" href="https://www.instagram.com/neshama.almaymusica/" target="_blank" rel="noopener">Síguenos en Instagram</a><small>@neshama.almaymusica</small></footer>
+  <footer class="ig-foot"><button class="btn ghost sm" type="button" data-share><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Compartir la app</button><a class="btn ghost sm" href="https://www.instagram.com/neshama.almaymusica/" target="_blank" rel="noopener">Síguenos en Instagram</a><small>@neshama.almaymusica</small></footer>
 </div>
 
 <nav class="tabs" aria-label="Secciones">
@@ -3844,7 +3848,7 @@ function openWelcome(tab){
       profileFields(tmp,true)+
       (NET.inviteGroup?'<p class="chip" style="justify-self:start">Te unes al grupo <b>'+esc(NET.inviteGroup.name)+'</b></p>'
         :'<div class="field gc"><label>¿Con quién vas a jugar?</label><p class="small muted">Cada grupo tiene su propio ranking: tu coro, tu banda o tus amigos. Puedes cambiarte de grupo cuando quieras desde Ajustes.</p>'+
-          '<div class="gc-opts" role="radiogroup" aria-label="Con quién vas a jugar">'+[['code','Tengo un código de grupo','Te lo da quien te invita'],['new','Quiero crear mi grupo','Para tu coro, tu banda o tus amigos'],['free','Voy por libre','Juegas con ranking y te unes a un grupo cuando quieras']].map(([k,t,d])=>'<button type="button" role="radio" aria-checked="false" data-gc="'+k+'"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><div id="gc-box"></div></div>')
+          '<div class="gc-opts" role="radiogroup" aria-label="Con quién vas a jugar">'+[['code','Tengo un código de grupo','Te lo da alguien de tu grupo. Si no tienes ninguno, elige «Voy por libre»'],['new','Quiero crear mi grupo','Para tu coro, tu banda o tus amigos'],['free','Voy por libre','Juegas con ranking y te unes a un grupo cuando quieras']].map(([k,t,d])=>'<button type="button" role="radio" aria-checked="false" data-gc="'+k+'"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><div id="gc-box"></div></div>')
      :'<p class="muted">Escribe tu código personal: son 8 letras y números, por ejemplo K7QM-3XPA.</p>'+
       '<div class="field"><label for="f-key">Tu código</label><input type="text" id="f-key" class="key-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>')+
     (isNew?'<label class="rem"><input type="checkbox" id="f-age"><span><b>Tengo 14 años o más, o mis padres me dejan</b><small>Si tienes menos de 14 años, pide permiso a tu padre, madre o tutor antes de apuntarte.</small></span></label>':'')+
@@ -3964,8 +3968,8 @@ function loadQR(){if(window.qrcode)return Promise.resolve(true);if(QRLIB)return 
 function openInvite(){
   const g=NET.group||{},link=groupLink();
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Invitar a «'+esc(g.name||'')+'»</h2><button class="btn sm" type="button" id="iv-close">Cerrar</button></div>'+
-    '<p class="muted">Quien escanee el código QR o abra el enlace entrará directamente en vuestro grupo. También pueden escribir el código a mano.</p>'+
-    '<div class="qr-box"><div id="iv-qr" class="qr">Generando el QR…</div><div class="qr-code"><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+
+    '<p class="muted"><b class="sh-warn">'+ICO_LOCK+' Mándalo solo a gente de vuestro grupo.</b> Quien escanee el QR o abra el enlace entra directamente en «'+esc(g.name||'')+'» y en vuestro ranking; también se puede escribir el código a mano. Para recomendar la app a otras personas, usa «Compartir la app».</p>'+
+    '<div class="qr-box lock"><div id="iv-qr" class="qr">Generando el QR…</div><div class="qr-code"><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+
     '<div class="rowx"><a class="btn ghost wa" href="'+waLink(inviteText())+'" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn ghost" type="button" id="iv-copy">Copiar enlace</button></div><p class="small muted" id="iv-msg"></p>',
   box=>{
     $('#iv-close',box).onclick=closeSheet;
@@ -3997,34 +4001,44 @@ function confirmLogout(){
 }
 const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
 const PUBLIC_URL=APP_HOME,IG_AT='@neshama.almaymusica',IG_LINE='\nSíguenos en Instagram: '+IG_AT;
+/* La app y el grupo que la hace pueden llamarse igual que un grupo del ranking (Neshamá): por eso los mensajes
+   nombran siempre la app por su nombre y dejan claro si el enlace mete en un grupo o no. */
+const APP_NAME='Ensayo de bolsillo',APP_BY='Neshamá · Música con alma';
+const ICO_WORLD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>';
+const ICO_LOCK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const appText=l=>'Te recomiendo «'+APP_NAME+'», una app gratuita de '+APP_BY+' para practicar música desde el móvil: juegos para entrenar la escucha, el ritmo y los acordes, cánones, solfeo, un generador de acordes, un afinador (guitarra, bajo, ukelele, bandurria, laúd y timple), un metrónomo y una herramienta que pasa melodías a partitura. Puedes jugar por libre o crear tu propio grupo.'+(l?'\n'+l:'')+IG_LINE;
+const groupText=(gn,l)=>'Te invito a nuestro grupo «'+gn+'» en «'+APP_NAME+'»: entrenamos la escucha, el ritmo y los acordes jugando, con nuestro propio ranking. Este enlace te mete directamente en el grupo: es solo para ti, no lo reenvíes.'+(l?'\n'+l:'');
 const toolLink=()=>IS_WEB?APP_HOME:(NET.appUrl||PUBLIC_URL);
 /* Compartir la herramienta: menú del móvil, WhatsApp, copiar enlace o QR; con o sin el código de tu grupo */
 function openShare(){
   const g=NET.group||{},hasG=NET.mode==='gas'&&!!g.code&&!!NET.appUrl&&NET.registered&&!isFreeG();let mode='tool';
   const link=()=>mode==='grp'?groupLink():toolLink();
-  const text=()=>(mode==='grp'?'Únete a «'+g.name+'» en el Ensayo de bolsillo de Neshamá · Música con alma: entrena la escucha, el ritmo y los acordes jugando, y compite en el ranking del grupo.'
-    :'Tu ensayo de bolsillo con Neshamá · Música con alma: entrena la escucha, el ritmo y los acordes con juegos, cánones, solfeo, un generador de acordes, un afinador para guitarra, bajo, ukelele, bandurria, laúd y timple, un metrónomo y una herramienta que pasa melodías a partitura.')+'\n'+link()+IG_LINE;
+  const text=()=>mode==='grp'?groupText(g.name,link()):appText(link());
   openSheet('<div class="rowx" style="justify-content:space-between"><h2>Compartir</h2><button class="btn sm" type="button" id="sh-close">Cerrar</button></div>'+
-    (hasG?'<div class="seg" id="sh-mode"><button type="button" data-m="tool" aria-pressed="true">Solo la herramienta</button><button type="button" data-m="grp" aria-pressed="false">Que se una a «'+esc(g.name)+'»</button></div>':'')+
-    '<p class="muted" id="sh-desc"></p><div class="qr-box"><div id="sh-qr" class="qr">Generando el QR…</div><div class="qr-code" id="sh-code" hidden><small>Código del grupo</small><b>'+esc(g.code||'')+'</b></div></div>'+
+    (hasG?'<div class="gc-opts sh-opts" id="sh-mode" role="radiogroup" aria-label="Qué quieres compartir">'+
+      '<button type="button" role="radio" data-m="tool"><b>'+ICO_WORLD+'Recomendar la app</b><small>Para cualquiera. Podrá jugar por libre o crear su propio grupo, pero no entra en el vuestro.</small></button>'+
+      '<button type="button" role="radio" data-m="grp" class="sh-lock"><b>'+ICO_LOCK+'Invitar a «'+esc(g.name)+'»</b><small>Solo para los del grupo: con este enlace o el código se entra en vuestro ranking.</small></button></div>':'')+
+    '<p class="muted" id="sh-desc"></p><div class="qr-box" id="sh-box"><div id="sh-qr" class="qr">Generando el QR…</div><div class="qr-code" id="sh-code"></div></div>'+
     '<div class="rowx">'+(navigator.share?'<button class="btn" type="button" id="sh-native">Compartir…</button>':'')+'<a class="btn ghost wa" id="sh-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn ghost" type="button" id="sh-copy">Copiar enlace</button></div><p class="small muted" id="sh-msg"></p>',
   box=>{
     const msg=t=>{$('#sh-msg',box).textContent=t;};
     const paint=()=>{
-      $('#sh-desc',box).textContent=mode==='grp'?'Quien abra el enlace o escanee el QR entrará directamente en «'+g.name+'».':'Quien abra el enlace o escanee el QR podrá jugar, crear su propio grupo o unirse a uno con su código.';
-      $('#sh-code',box).hidden=mode!=='grp';$('#sh-wa',box).href=waLink(text());msg('');
-      $$('#sh-mode button',box).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===mode)));
+      $('#sh-desc',box).innerHTML=mode==='grp'?'<b class="sh-warn">Mándalo solo a gente de «'+esc(g.name)+'».</b> Quien abra este enlace o escanee el QR entra directamente en vuestro grupo y en vuestro ranking.'
+        :'Quien abra el enlace o escanee el QR tendrá la app para jugar por libre o crear su propio grupo. No entra en «'+esc(g.name||'')+'» ni ve vuestro ranking.';
+      $('#sh-code',box).innerHTML=mode==='grp'?'<small>Código del grupo</small><b>'+esc(g.code||'')+'</b>':'<small>Enlace para cualquiera</small><b class="sh-app">'+esc(APP_NAME)+'</b><small>sin grupo</small>';
+      $('#sh-box',box).classList.toggle('lock',mode==='grp');$('#sh-wa',box).href=waLink(text());msg('');
+      $$('#sh-mode button',box).forEach(b=>b.setAttribute('aria-checked',String(b.dataset.m===mode)));
       loadQR().then(ok=>{const el=$('#sh-qr',box);if(!el)return;if(!ok){el.textContent='No se ha podido generar el QR ahora. Usa el enlace.';return;}
         try{const q=qrcode(0,'M');q.addData(link());q.make();el.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});}catch(e){el.textContent='No se ha podido generar el QR.';}});
     };
     $('#sh-close',box).onclick=closeSheet;
     $$('#sh-mode button',box).forEach(b=>b.onclick=()=>{mode=b.dataset.m;paint();});
     $('#sh-copy',box).onclick=()=>{const l=link();try{navigator.clipboard.writeText(text()).then(()=>msg('Mensaje y enlace copiados: pégalos donde quieras.'),()=>msg(l));}catch(e){msg(l);}};
-    const nat=$('#sh-native',box);if(nat)nat.onclick=()=>{try{navigator.share({title:'Neshamá · Música con alma',text:text()}).catch(e=>{if(e&&e.name!=='AbortError')msg('Desde aquí el navegador no deja abrir el menú de compartir: usa WhatsApp o Copiar enlace.');});}catch(e){msg('Desde aquí el navegador no deja abrir el menú de compartir: usa WhatsApp o Copiar enlace.');}};
+    const nat=$('#sh-native',box);if(nat)nat.onclick=()=>{try{navigator.share({title:mode==='grp'?'Invitación a «'+g.name+'»':APP_NAME,text:text()}).catch(e=>{if(e&&e.name!=='AbortError')msg('Desde aquí el navegador no deja abrir el menú de compartir: usa WhatsApp o Copiar enlace.');});}catch(e){msg('Desde aquí el navegador no deja abrir el menú de compartir: usa WhatsApp o Copiar enlace.');}};
     paint();
   },true);
 }
-function inviteText(){const gn=NET.group&&NET.group.name;return (gn?'Únete a «'+gn+'» en el Ensayo de bolsillo de Neshamá':'Únete al Ensayo de bolsillo de Neshamá')+': entrena la escucha, el ritmo y el solfeo jugando, y compite en el ranking del grupo.'+(groupLink()?'\n'+groupLink():'')+IG_LINE;}
+function inviteText(){const gn=NET.group&&NET.group.name;return gn?groupText(gn,groupLink()):appText(toolLink());}
 
 /* ============ Arranque ============ */
 function start(data){
