@@ -4,7 +4,7 @@
    - Otros archivos propios (partitura.js…): primero la red, para que los cambios lleguen a la primera; sin conexión, la copia guardada.
    - La app no pide nada a otros servidores (todo está en esta web).
    - Las llamadas al ranking (Google) no se tocan. */
-const V = 'neshama-add46684';
+const V = 'neshama-47bf909c';
 const CORE = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'lib/fonts.css'];
 
 self.addEventListener('install', e => {
