@@ -607,7 +607,27 @@ const Engine = (() => {
     else abc += `%%musicspace 16\nV:1 clef=none stafflines=6 stem=down\n` + (acc ? `V:2${accTab}\n` : '') + `K:C\n`; /* la 6.ª línea va por encima: más aire bajo el título */
     const map = [], frets = [], ms = v.measures, per = Math.max(1, o.per || 3), cht = k === (sc.chordK || 0) ? sc.chordTxt : null;
     if (!ms.length) return { abc: abc + 'x' + sc.mt.len + '|]', map, frets, ts: both ? 1 : 0, sh: plan.sh, folded: plan.folded, T };
-    const accEv = [], B = sc.bounds || [], beat = sc.mt.beat;
+    const accEv = [], stackEv = [], B = sc.bounds || [], beat = sc.mt.beat, chs = o.chs || [];
+    /* «Acorde aquí»: la nota de la melodía, arriba, y debajo las cuerdas del acorde de ese momento, cerca de donde está la mano */
+    const stackFor = (it, f) => {
+      let c = null; for (const x of chs) { if (x.pos <= it.pos) c = x; else break; } if (!c || f.i < 1) return null;
+      const pcs = new Set(c.pcs), mf = f.f;
+      const cand = i => { const r = []; for (let g = 0; g <= TAB_MAXF; g++) if (pcs.has((T.open[i] + g) % 12) && (g === 0 ? mf <= 5 : Math.abs(g - mf) <= 3 || (mf === 0 && g <= 4))) r.push(g); return r; };
+      let best = null;
+      const rec = (i, acc2) => {
+        if (acc2.length) {
+          const ss = acc2.concat([{ i: f.i, f: mf }]), fr = ss.map(n => n.f).filter(g => g > 0), span = fr.length ? Math.max(...fr) - Math.min(...fr) : 0; if (span > 3) return;
+          const got = new Set(ss.map(n => (T.open[n.i] + n.f) % 12)), low = ss[0];
+          const v = ss.length * 3 + (got.has(c.root) ? 2 : 0) + (got.has(c.pcs[1]) ? 2 : 0) + ((T.open[low.i] + low.f) % 12 === c.root ? 1.5 : 0) + ss.filter(n => n.f === 0).length * 0.4 - span * 0.5;
+          if (!best || v > best.v) best = { v, ss };
+          if (i < 0 || acc2.length === 3) return;
+        }
+        if (i < 0) return;
+        for (const g of cand(i)) rec(i - 1, [{ i, f: g }].concat(acc2));
+      };
+      rec(f.i - 1, []);
+      return best ? best.ss : null;
+    };
     /* Un compás de la tablatura de acompañamiento: cada pulso, el arpegio del acorde que suena (cambia donde cambia el acorde) */
     const accMeasure = (i, last) => {
       const a = B[i], z = B[i + 1] != null ? B[i + 1] : a + sc.mt.len; let out = '';
@@ -618,6 +638,14 @@ const Engine = (() => {
         for (let j = 0; j < cuts.length - 1; j++) {
           const s0 = cuts[j], s1 = cuts[j + 1], c = chAt(s0);
           if (!c || !c.seq.length) { out += 'z' + (s1 - s0 > 1 ? s1 - s0 : ''); continue; }
+          if (acc.mode === 'blk') {
+            /* Juntos: el acorde entero en cada pulso, las cuerdas apiladas */
+            const at = abc.length + out.length, ss = c.seq.slice().sort((x, y) => x.i - y.i);
+            out += '[' + ss.map(n => TAB_L[n.i]).join('') + ']' + (s1 - s0 > 1 ? s1 - s0 : '');
+            frets.push({ start: at, end: abc.length + out.length, t: String(ss[ss.length - 1].f), c: s1 - s0 >= 8, multi: ss });
+            ss.forEach(n => accEv.push({ s: s0, e: s1, midi: T.open[n.i] + n.f - (o.inst === 'gtr' ? 12 : 0) }));
+            continue;
+          }
           const pat = c.seq.length >= 4 ? (beat === 6 ? [0, 1, 2, 3, 2, 1] : [0, 1, 2, 3]) : c.seq.length === 3 ? (beat === 6 ? [0, 1, 2, 1, 2, 1] : [0, 1, 2, 1]) : [0, 1, 0, 1, 0, 1];
           for (let t = s0; t < s1; t++) {
             const n = c.seq[pat[(t - s0) % pat.length] % c.seq.length], at = abc.length + out.length;
@@ -646,9 +674,10 @@ const Engine = (() => {
           if (!both && cht && it.pos != null && cht.has(it.pos)) abc += chQ(cht.get(it.pos));
           if (it.rest) abc += 'z' + (it.dur > 1 ? it.dur : '');
           else {
-            const f = plan.map.get(it.id) || { i: 0, f: 0 };
-            abc += ((o.trem && it.dur >= 4 && !it.tieStop) || it.fx & 4 ? '!//!' : '') + TAB_L[f.i] + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
-            map.push({ start: s0, end: abc.length, id: it.id }); frets.push({ start: s0, end: abc.length, t: String(f.f), c: it.dur >= 8, s: 6 - f.i });
+            const f = plan.map.get(it.id) || { i: 0, f: 0 }, stk = it.fx & 32 && !it.tieStop ? stackFor(it, f) : null;
+            abc += ((o.trem && it.dur >= 4 && !it.tieStop) || it.fx & 4 ? '!//!' : '') + (stk ? '[' + stk.map(n => TAB_L[n.i]).join('') + ']' : TAB_L[f.i]) + (it.dur > 1 ? it.dur : '') + (it.tieStart ? '-' : '');
+            map.push({ start: s0, end: abc.length, id: it.id }); frets.push({ start: s0, end: abc.length, t: String(f.f), c: it.dur >= 8, s: 6 - f.i, multi: stk });
+            if (stk) { const ev = v.events.find(e => e.id === it.id); stk.slice(0, -1).forEach(n => stackEv.push({ s: it.pos, e: ev ? ev.e : it.pos + it.dur, midi: T.open[n.i] + n.f - plan.sh })); }
           }
           if (it.beatEnd || it.rest) abc += ' ';
         }
@@ -657,7 +686,7 @@ const Engine = (() => {
       abc += '\n';
       if (acc) { abc += '[V:' + AV + '] '; units.slice(a, a + per).forEach(u => { abc += accMeasure(u.z, u.z === ms.length - 1); }); abc += '\n'; }
     }
-    return { abc, map, frets, ts: both ? 1 : 0, as: acc ? AV - 1 : null, accEv: acc ? accEv : null, sh: plan.sh, folded: plan.folded, T };
+    return { abc, map, frets, ts: both ? 1 : 0, as: acc ? AV - 1 : null, accEv: acc ? accEv : null, stackEv: stackEv.length ? stackEv : null, sh: plan.sh, folded: plan.folded, T };
   }
 
   /* ---------- MusicXML ---------- */
@@ -829,7 +858,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch (e) { 
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(document.featurePolicy && document.featurePolicy.allowsFeature('microphone')));
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
-const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, tacc: prefs.tacc !== false, pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
+const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, tacc: prefs.tacc === false || prefs.tacc === 'off' ? 'off' : prefs.tacc === 'blk' ? 'blk' : 'arp', pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
 const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
 const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
@@ -1015,7 +1044,7 @@ function markup() {
       '<div class="pt-vrow" id="pt-fmtw" hidden><span class="pt-vlab">Voces</span><span class="pt-fmt" id="pt-fmts" role="group" aria-label="Formato de la partitura"></span></div>' +
       '<div class="pt-vrow pt-tset" id="pt-tset"><span class="pt-vlab">Tablatura</span><select id="pt-tinst" aria-label="Instrumento de la tablatura"><option value="band">Bandurria y laúd</option><option value="gtr">Guitarra</option></select>' +
       '<button type="button" class="pt-mx pt-tog" id="pt-ttrem" aria-pressed="true" title="Rayas de trémolo en las notas de negra o más largas, como se escribe para bandurria">Trémolo</button>' +
-      '<button type="button" class="pt-mx pt-tog" id="pt-tacc" aria-pressed="true" title="Los acordes de la partitura en arpegio, en otra tablatura debajo de la melodía">Acordes en arpegio</button></div></div></div>' +
+      '<select id="pt-tacc" aria-label="Acordes debajo de la tablatura" title="Los acordes de la partitura, en otra tablatura debajo de la melodía"><option value="arp">Acordes debajo: en arpegio</option><option value="blk">Acordes debajo: juntos</option><option value="off">Sin acordes debajo</option></select></div></div></div>' +
     '<p class="pt-tinfo" id="pt-tinfo" hidden></p>' +
     '<div class="pt-score" id="pt-score"><p class="pt-empty">Preparando la partitura…</p></div>' +
     '<div class="pt-edit pt-dock" id="pt-dock">' +
@@ -1025,7 +1054,7 @@ function markup() {
         FIGS.map(([d, t]) => '<button type="button" class="pt-wb" data-efig="' + d + '" title="' + t + '" aria-label="' + t + '">' + figSVG(d) + '</button>').join('') +
         '<button type="button" class="pt-wb" id="pt-edot" title="Puntillo: la nota dura la mitad más" aria-label="Puntillo">•<span>Puntillo</span></button></div>' +
       '<div class="pt-drow" id="pt-nrow" hidden>' +
-        [['up', '↑ ½ tono', 'Subir medio tono'], ['down', '↓ ½ tono', 'Bajar medio tono'], ['tie', '⌒ Ligar', 'Ligar con la nota siguiente'], ['longer', 'Más larga', ''], ['shorter', 'Más corta', ''], ['rest', 'Cambiar por silencio', ''], ['del', 'Borrar', '']].map(([k, t, a]) => '<button class="btn ghost sm" type="button" data-pted="' + k + '"' + (a ? ' aria-label="' + a + '" title="' + a + '"' : '') + (k === 'rest' ? ' hidden' : '') + '>' + t + '</button>').join('') +
+        [['up', '↑ ½ tono', 'Subir medio tono'], ['down', '↓ ½ tono', 'Bajar medio tono'], ['tie', '⌒ Ligar', 'Ligar con la nota siguiente'], ['chd', 'Acorde aquí', 'En la tablatura, esta nota se toca como acorde (el de ese momento)'], ['longer', 'Más larga', ''], ['shorter', 'Más corta', ''], ['rest', 'Cambiar por silencio', ''], ['del', 'Borrar', '']].map(([k, t, a]) => '<button class="btn ghost sm" type="button" data-pted="' + k + '"' + (a ? ' aria-label="' + a + '" title="' + a + '"' : '') + (k === 'rest' ? ' hidden' : '') + '>' + t + '</button>').join('') +
         '<label class="pt-esyl" id="pt-esylw" hidden>Sílaba <input type="text" id="pt-esyl" maxlength="24" autocomplete="off" spellcheck="false"></label>' +
       '</div>' +
       '<div class="pt-drow" id="pt-mrow" hidden>' +
@@ -1483,7 +1512,7 @@ function tabVoice(sc) { const v = sc.voices || []; return v[st.cur] && v[st.cur]
 const tabPer = (w, sc, base) => Math.max(1, Math.round((base != null ? base : w < 520 ? 2 : w < 900 ? 3 : 5) * 16 / sc.mt.len * (st.view === 'both' ? 0.75 : 0.85)));
 function tabOpts(sc, per) {
   const k = tabVoice(sc), m = isMulti();
-  return { k, o: { inst: st.tinst, mode: st.view, per, trem: st.ttrem && st.tinst === 'band', multi: m, part: st.voices[k] && st.voices[k].part, name: m && st.view === 'both' ? vLabel(k) : '', acc: tabAcc(sc) } };
+  return { k, o: { inst: st.tinst, mode: st.view, per, trem: st.ttrem && st.tinst === 'band', multi: m, part: st.voices[k] && st.voices[k].part, name: m && st.view === 'both' ? vLabel(k) : '', acc: tabAcc(sc), chs: tabChs(sc) } };
 }
 /* Acordes en la tablatura: para cada acorde, la posición del generador de acordes de la app (la misma que sale en «Acordes»)
    y las cuerdas que se tocan en arpegio, de la grave a la aguda: las de la posición si son 4 o menos (La mayor en bandurria
@@ -1503,10 +1532,14 @@ function accSeq(pc, qv) {
   } catch (e) { seq = []; }
   accCache.set(key, seq); return seq;
 }
+/* Notas de cada acorde (fundamental, 3.ª, 5.ª…), para las notas marcadas con «Acorde aquí» */
+function tabChs(sc) {
+  return (sc.chords || []).map(c => { const r = (((c.r + st.transpose) % 12) + 12) % 12; return { pos: c.pos, root: r, pcs: (QIV[c.q] || QIV['']).map(iv => (r + iv) % 12) }; }).sort((a, b) => a.pos - b.pos);
+}
 function tabAcc(sc) {
-  if (!st.tacc || !sc.chords || !sc.chords.length || typeof chVoicings !== 'function' || typeof buildChord !== 'function') return null;
+  if (st.tacc === 'off' || !sc.chords || !sc.chords.length || typeof chVoicings !== 'function' || typeof buildChord !== 'function') return null;
   const ch = sc.chords.map(c => ({ pos: c.pos, seq: accSeq((((c.r + st.transpose) % 12) + 12) % 12, c.q) })).sort((a, b) => a.pos - b.pos);
-  return ch.some(c => c.seq.length) ? { ch } : null;
+  return ch.some(c => c.seq.length) ? { ch, mode: st.tacc } : null;
 }
 /* Color del papel, para tapar las líneas detrás de cada número */
 function paperBg(el) {
@@ -1528,16 +1561,20 @@ function tabPost(tune, tb, bg, box) {
     (tune.lines || []).forEach(l => [tb.ts, tb.as].forEach(si => { const sf = si != null && l.staff && l.staff[si]; if (!sf) return; (sf.voices || []).forEach(v => v.forEach(it => {
       if (it.el_type !== 'note' || it.rest || !it.abselem || it.startChar == null) return;
       const fr = frAt(it.startChar, it.endChar > it.startChar ? it.endChar : it.startChar + 1); if (!fr) return;
-      (it.abselem.heads || []).forEach(h => {
+      /* Acordes: cada cabeza es una cuerda; de abajo (grave) arriba van en el orden de las cuerdas */
+      const hs = (it.abselem.heads || []).filter(h => h.graphelem && h.graphelem.getBBox), cyOf = h => { try { const b = h.graphelem.getBBox(); return b.y + b.height / 2; } catch (e) { return 0; } };
+      const txt = new Map(); if (fr.multi && hs.length === fr.multi.length) hs.slice().sort((a, b) => cyOf(b) - cyOf(a)).forEach((h, j) => txt.set(h, String(fr.multi[j].f)));
+      hs.forEach(h => {
+        const ft = txt.get(h) || fr.t;
         const hd = h.graphelem; if (!hd || !hd.getBBox || !hd.parentNode) return;
         const g = hd.parentNode, par = g.parentNode, b = hd.getBBox(), cy = b.y + b.height / 2, sm = g.querySelector('.abcjs-stem');
         let cx = b.x + b.width / 2;
         if (sm) { try { const sb = sm.getBBox(); if (sb.height > 4 && sb.y > cy - 2) cx = sb.x + sb.width / 2; } catch (e) {} }
-        const two = fr.t.length > 1, hw = two ? 6.4 : 3.8;
+        const two = ft.length > 1, hw = two ? 6.4 : 3.8;
         par.insertBefore(mk('rect', { x: (cx - hw - 1).toFixed(2), y: (cy - 5.6).toFixed(2), width: (2 * hw + 2).toFixed(2), height: 11.2, fill: bg, stroke: 'none' }), g);
         if (fr.c) par.insertBefore(mk('ellipse', { cx: cx.toFixed(2), cy: cy.toFixed(2), rx: two ? 9 : 6.6, ry: 6.6, fill: bg, stroke: '#2b2a22', 'stroke-width': 1.1 }), g);
         const t = mk('text', { x: cx.toFixed(2), y: (cy + 3.9).toFixed(2), 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', stroke: 'none' });
-        t.textContent = fr.t; g.appendChild(t); hd.remove();
+        t.textContent = ft; g.appendChild(t); hd.remove();
       });
     })); }));
     /* Con pentagrama y tablatura, la tablatura no lleva armadura; en la tablatura sola, los acordes suben por encima de la 1.ª cuerda */
@@ -1558,14 +1595,14 @@ function paintView() {
   q('#pt-vwl').textContent = st.view === 'tab' ? 'Tablatura' : st.view === 'both' ? 'Las dos' : 'Vista';
   q('#pt-tset').hidden = st.view === 'std';
   q('#pt-tinst').value = st.tinst; q('#pt-ttrem').setAttribute('aria-pressed', String(st.ttrem)); q('#pt-ttrem').hidden = st.tinst !== 'band';
-  const hasCh = !!(st.sc && st.sc.chords && st.sc.chords.length); q('#pt-tacc').hidden = !hasCh; q('#pt-tacc').setAttribute('aria-pressed', String(st.tacc));
+  const hasCh = !!(st.sc && st.sc.chords && st.sc.chords.length); q('#pt-tacc').hidden = !hasCh; q('#pt-tacc').value = st.tacc;
   const inf = q('#pt-tinfo'), tb = st.tab; if (!inf) return;
   if (!tb || off) { inf.hidden = true; return; }
   const multi = isMulti();
   let t = (multi ? 'Tablatura de la voz «' + vLabel(tb.k) + '». ' : '') + 'Cada línea es una cuerda (arriba la 1.ª, ' + tb.T.top + ') y el número es el traste.';
   if (tb.sh) t += ' Va ' + (Math.abs(tb.sh) === 12 ? 'una octava' : 'dos octavas') + (tb.sh > 0 ? ' más aguda' : ' más grave') + ' que la voz, ' + (tb.sh > 0 ? 'en las cuerdas agudas, que es donde suena la melodía en la ' + (st.tinst === 'band' ? 'bandurria' : 'guitarra') : 'para tocarla en la zona cómoda del mástil') + '.';
   if (tb.folded) t += ' ' + (tb.folded > 1 ? tb.folded + ' notas no cabían y van' : 'Una nota no cabía y va') + ' en otra octava.';
-  if (tb.as != null) t += ' Debajo, los acordes en arpegio: un arpegio por pulso, de la cuerda grave a la aguda.';
+  if (tb.as != null) t += st.tacc === 'blk' ? ' Debajo, los acordes: uno por pulso, con las cuerdas juntas.' : ' Debajo, los acordes en arpegio: un arpegio por pulso, de la cuerda grave a la aguda.';
   else if (!hasCh) t += ' Si pones acordes (botón «Acordes»), saldrán debajo en arpegio.';
   if (multi) t += ' Para otra voz, tócala arriba.';
   inf.textContent = t; inf.hidden = false;
@@ -1675,6 +1712,7 @@ function markSel() {
   qq('[data-pted]').forEach(b => { b.disabled = !n; });
   q('#pt-nrow').hidden = !n; paintMsel();
   const rb = q('[data-pted="rest"]'); if (rb) rb.hidden = !(n && n.hand);
+  const cb = q('[data-pted="chd"]'); if (cb) cb.textContent = n && n.fx & 32 ? 'Quitar acorde' : 'Acorde aquí';
   const tb = q('[data-pted="tie"]'); if (tb) { const off = n && n.fx & 8; tb.textContent = off ? 'Quitar ligadura' : '⌒ Ligar'; tb.title = off ? 'Quitar la ligadura que empieza en esta nota' : 'Ligar con la nota siguiente'; }
   const sy = n ? sylOfSel() : null, sw = q('#pt-esylw'), si = q('#pt-esyl');
   if (sw) { sw.hidden = !sy || sy.k === 'none'; if (sy && sy.k !== 'none' && document.activeElement !== si) { si.value = sy.k === 'syl' ? sy.t : sy.k === 'ext' ? '_' : '*'; si.disabled = sy.k !== 'syl'; si.title = sy.k === 'syl' ? '' : 'Esta nota alarga la sílaba anterior (o no lleva sílaba): cámbialo en «Letra».'; } }
@@ -1742,6 +1780,12 @@ function onNoteClick(el) {
 const unitSec = () => 60 / st.bpm / E.METERS[st.meter].beat * st.grid;
 const ED = {
   up: n => { n.midi += 1; }, down: n => { n.midi -= 1; },
+  chd: n => {
+    if (n.fx & 32) { n.fx &= ~32; say('Esta nota vuelve a ser una nota suelta.'); return; }
+    const ev = evOf(st.cur, n.id), chs = st.sc && st.sc.chords || [];
+    if (!ev || !chs.some(c => c.pos <= ev.s)) { say('Primero pon el acorde de ese momento con el botón «Acordes».'); return false; }
+    n.fx = (n.fx || 0) | 32; say(st.view === 'std' ? 'Hecho: en la tablatura (Vista → Tablatura) esta nota sale como acorde.' : 'Hecho: en la tablatura esta nota sale como acorde.');
+  },
   longer: n => { const ev = evOf(st.cur, n.id); return ev ? setDur(n, ev.e - ev.s + st.grid) : false; },
   shorter: n => { const ev = evOf(st.cur, n.id); return ev && ev.e - ev.s > st.grid ? setDur(n, ev.e - ev.s - st.grid) : false; },
   rest: n => { n.deleted = true; st.sel = null; },
@@ -1763,7 +1807,7 @@ function tieNext(n) {
   if (nx.s > e.e) { say('Entre las dos notas hay un silencio: así no se pueden ligar.'); return false; }
   if (Math.round(m.midi) === Math.round(n.midi)) {
     const gone = lyrDrop(st.cur, i + 1);
-    n.end = m.end; n.exact = n.exact || m.exact; n.fx = (n.fx || 0) | ((m.fx || 0) & 28); m.deleted = true;
+    n.end = m.end; n.exact = n.exact || m.exact; n.fx = (n.fx || 0) | ((m.fx || 0) & 60); m.deleted = true;
     say('Notas ligadas: ahora suenan como una sola.' + (gone ? ' La sílaba «' + gone + '» de la segunda se ha quitado.' : ''));
     return;
   }
@@ -2044,6 +2088,8 @@ function chordEvents(sc) {
   });
   return out;
 }
+/* Las cuerdas de más de las notas marcadas con «Acorde aquí», si se ve la tablatura y esa voz suena */
+const stackEvents = () => st.tab && st.tab.stackEv && st.sc && (typeof whoOK !== 'function' || whoOK(st.tab.k)) ? st.tab.stackEv.map(e => ({ s: e.s, e: e.e, midi: e.midi, v: -1, id: null })) : [];
 const withChords = () => !!((st.pChd || st.chm) && st.sc && st.sc.chords && st.sc.chords.length);
 /* ✨ Sugerir acordes a partir de lo que suena en todas las voces (o de la melodía si solo hay una) */
 function suggestChords() {
@@ -2541,6 +2587,7 @@ function loopLap(from) {
   if (hi) { schedule(evs.filter(ev => ev.v === k), t0, s16, 0.85, true); schedule(evs.filter(ev => ev.v !== k), t0, s16, 0.21, true); }
   else schedule(evs, t0, s16, isMulti() ? 0.62 : 0.85, true);
   if (withChords()) schedule(chordEvents(sc).filter(sel).map(clip), t0, s16, hi ? 0.18 : 0.36, false);
+  schedule(stackEvents().filter(sel).map(clip), t0, s16, hi ? 0.2 : 0.32, false);
   if (st.pMet) scheduleTicks(c, t0, s16, Math.max(A, from), Z);
   lp.end = t0 + Z * s16;
   playT.push(setTimeout(loopNext, Math.max(0, (lp.end - c.currentTime - 0.3) * 1000)));
@@ -2597,6 +2644,7 @@ function remix() {
   if (!evs.length || !(end > pos)) { stopPlay(); return; }
   schedule(evs, t0, s16, isMulti() ? 0.62 : 0.85, true);
   if (withChords()) schedule(chordEvents(sc).filter(e => e.s >= pos), t0, s16, 0.36, false);
+  schedule(stackEvents().filter(e => e.s >= pos), t0, s16, 0.32, false);
   if (pos < 0 && st.pCnt) scheduleTicks(c, t0, s16, pos, 0);
   if (st.pMet) scheduleTicks(c, t0, s16, Math.max(0, pos), end);
   playT.push(setTimeout(stopPlay, (t0 + end * s16 - c.currentTime) * 1000 + 150));
@@ -2610,6 +2658,7 @@ function play() {
   const c = appSnd() ? ac() : getCtx(), cl = st.pCnt ? countLen(sc) : 0, t0 = c.currentTime + 0.15 + cl * sc.s16, end = Math.max(...evs.map(e => e.e));
   schedule(evs, t0, sc.s16, isMulti() ? 0.62 : 0.85, true); pst = { c, t0 };
   if (withChords()) schedule(chordEvents(sc), t0, sc.s16, 0.36, false);
+  schedule(stackEvents(), t0, sc.s16, 0.32, false);
   if (cl) scheduleTicks(c, t0, sc.s16, -cl, 0);
   if (st.pMet) scheduleTicks(c, t0, sc.s16, 0, end);
   playT.push(setTimeout(stopPlay, (t0 + end * sc.s16 - c.currentTime) * 1000 + 150));
@@ -3156,6 +3205,7 @@ async function savePdf() {
 async function renderAudio(gains, speed, met, chords) {
   const sc = st.sc, s16 = sc.s16 / speed, evs = sc.events.filter(e => (gains[e.v] || 0) > 0); if (!evs.length) return null;
   if (chords && sc.chords && sc.chords.length) { gains = Object.assign({}, gains, { '-1': 0.58 }); evs.push(...chordEvents(sc)); }
+  const se = stackEvents().map(e => Object.assign({}, e, { v: -2 })); if (se.length) { gains = Object.assign({}, gains, { '-2': 0.5 }); evs.push(...se); }
   const cl = met && met !== 'no' ? countLen(sc) : 0, endPos = Math.max(...evs.map(e => e.e));
   const useApp = appSnd(); let bk = null;
   if (useApp) { try { appWarm(); bk = S.cfg.snd; await loadBank(bk); } catch (e) {} }
@@ -3357,7 +3407,7 @@ const DOCK = 'neshama-partitura-doc', LIBK = 'neshama-partitura-lib';
 function docOf() {
   return { v: 2, lock: !!st.lock, ch: (st.chords || []).map(c => [+c.t.toFixed(4), c.r, c.q || '', c.f || 0]), title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, cur: st.cur,
     voices: st.voices.map(v => ({ p: v.part, s: +(v.shift || 0).toFixed(3), d: +(v.duration || 0).toFixed(2), w: v.wpos || 0, l: (v.lyr || '').slice(0, 6000),
-      n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0) | ((n.fx || 0) & 28)]) })) };
+      n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0) | ((n.fx || 0) & 60)]) })) };
 }
 /* Lee una partitura guardada (formato nuevo v2 o el antiguo v1) y la deja abierta */
 function applyDoc(d) {
@@ -3365,8 +3415,8 @@ function applyDoc(d) {
   const fin = x => isFinite(x) ? +x : null;
   const voices = d.voices.slice(0, MAXV).map(v => {
     const part = PARTS[v.p || v.part] ? (v.p || v.part) : 'S';
-    const raw = Array.isArray(v.n) ? v.n.map(a => ({ start: fin(a[0]), end: fin(a[1]), midi: fin(a[2]), exact: !!(a[3] & 1), hand: !!(a[3] & 2), fx: (a[3] | 0) & 28 }))
-      : (v.notes || []).map(n => ({ start: fin(n.start), end: fin(n.end), midi: fin(n.midi), exact: !!n.exact, hand: !!n.hand, fx: (n.fx | 0) & 28 }));
+    const raw = Array.isArray(v.n) ? v.n.map(a => ({ start: fin(a[0]), end: fin(a[1]), midi: fin(a[2]), exact: !!(a[3] & 1), hand: !!(a[3] & 2), fx: (a[3] | 0) & 60 }))
+      : (v.notes || []).map(n => ({ start: fin(n.start), end: fin(n.end), midi: fin(n.midi), exact: !!n.exact, hand: !!n.hand, fx: (n.fx | 0) & 60 }));
     return Object.assign(newVoice(part), { shift: +(v.s != null ? v.s : v.shift) || 0, duration: +(v.d != null ? v.d : v.duration) || 0, wpos: +(v.w != null ? v.w : v.wpos) || 0,
       lyr: typeof (v.l != null ? v.l : v.lyr) === 'string' ? String(v.l != null ? v.l : v.lyr).slice(0, 6000) : '',
       notes: raw.filter(n => n.start != null && n.end != null && n.midi != null && n.end > n.start && n.midi > 10 && n.midi < 120) });
@@ -3717,7 +3767,7 @@ function bind() {
   qq('#pt-view [data-vw]').forEach(b => b.onclick = () => { if (st.view === b.dataset.vw) return; st.view = b.dataset.vw; st.sel = null; st.msel = null; savePrefs(); render(); });
   q('#pt-tinst').onchange = e => { st.tinst = e.target.value === 'gtr' ? 'gtr' : 'band'; savePrefs(); render(); };
   q('#pt-ttrem').onclick = () => { st.ttrem = !st.ttrem; savePrefs(); render(); };
-  q('#pt-tacc').onclick = () => { st.tacc = !st.tacc; savePrefs(); render(); };
+  q('#pt-tacc').onchange = e => { st.tacc = ['arp', 'blk', 'off'].includes(e.target.value) ? e.target.value : 'arp'; savePrefs(); render(); };
   q('#pt-pick').onchange = e => {
     const np = +e.target.value;
     /* Con notas escritas a mano o varias voces, los compases se quedan como están y la anacrusa se añade delante, vacía */
