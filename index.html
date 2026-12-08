@@ -506,7 +506,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text
 .qr-code b{display:block;font:900 30px/1.1 var(--display);letter-spacing:.06em;color:#616B38;word-break:break-all}
 @media (max-width:420px){.qr-box{grid-template-columns:1fr;justify-items:center;text-align:center}}
 .grp{font:700 13px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:4px 0 10px}
-table.adv{min-width:460px}
+table.adv{min-width:0}
 .mini-lv{display:inline-flex;align-items:flex-end;gap:3px;height:26px;vertical-align:middle;margin-right:8px}
 .mini-lv i{display:flex;align-items:flex-end;width:7px;height:100%;border-radius:3px;background:var(--track);overflow:hidden}
 .mini-lv i b{display:block;width:100%;background:var(--c);border-radius:3px}
@@ -2377,9 +2377,9 @@ function renderRanking(){
   (NET.mode==='gas'&&NET.appUrl&&NET.registered&&!isFreeG()?'<p style="margin-top:14px"><button class="btn ghost sm wa" type="button" id="rk-invite">Invitar a '+esc((NET.group&&NET.group.name)||'tu grupo')+' (código o QR)</button></p>':'')+
   sectionsHTML()+'</div><div class="dk-b">'+
   '<h3 class="vh2">Avances del grupo</h3>'+
-  (ps.length?'<div class="tbl-wrap"><table class="adv"><thead><tr><th>Músico</th><th>Niveles superados</th><th>Semana</th><th>Racha</th></tr></thead><tbody>'+
+  (ps.length?'<div class="tbl-wrap"><table class="adv"><thead><tr><th>Músico</th><th>Niveles superados</th></tr></thead><tbody>'+
     ps.map(p=>{const tot=MODE_KEYS.reduce((a,k)=>a+MODES[k].levels.length-1,0),done=MODE_KEYS.reduce((a,k)=>a+p.lv[k]-1,0);
-      return '<tr><td><span class="rowx">'+avHTML(p)+'<b>'+esc(p.nick)+'</b></span></td><td><span class="mini-lv">'+MODE_KEYS.map(k=>{const max=MODES[k].levels.length,lv=p.lv[k];return '<i title="'+MODES[k].name+': nivel '+lv+' de '+max+'" style="--c:'+COLS[MODES[k].col]+'"><b style="height:'+Math.round(100*lv/max)+'%"></b></i>';}).join('')+'</span><span class="num small">'+done+' de '+tot+'</span></td><td class="num">'+weekGames(p)+(weekGames(p)===1?' partida':' partidas')+'</td><td class="num">'+streakNow(p)+' d</td></tr>';}).join('')+
+      return '<tr><td><span class="rowx">'+avHTML(p)+'<b>'+esc(p.nick)+'</b></span></td><td><span class="mini-lv">'+MODE_KEYS.map(k=>{const max=MODES[k].levels.length,lv=p.lv[k];return '<i title="'+MODES[k].name+': nivel '+lv+' de '+max+'" style="--c:'+COLS[MODES[k].col]+'"><b style="height:'+Math.round(100*lv/max)+'%"></b></i>';}).join('')+'</span><span class="num small">'+done+' de '+tot+'</span></td></tr>';}).join('')+
     '</tbody></table></div><p class="note" style="margin-top:8px">Cada barrita es un juego, en el orden de la portada: cuanto más alta, más niveles superados. Mantén el dedo o el ratón encima para ver cuál es.</p>':'<p class="empty">Cuando alguien juegue, aquí verás en qué nivel va cada uno.</p>')+'</div></div>';
   $$('[data-rk]',v).forEach(b=>b.onclick=()=>{RK=b.dataset.rk;renderRanking();});
   const rp=$('#rk-pub',v);if(rp)rp.onclick=()=>{setPub(true);renderRanking();};
