@@ -601,19 +601,44 @@ const Engine = (() => {
     const up = m => !plan.sh ? m : Object.assign({}, m, { items: m.items.map(it => it.rest ? it : Object.assign({}, it, { octave: it.octave + plan.sh / 12 })) }), slB = both ? slurSets(v.measures) : null;
     /* Sin «♩ = …» encima de la tablatura sola: la 6.ª línea va por arriba y se montaría con el tempo */
     let abc = `X:1\nT:${(sc.title || ' ').replace(/[\n\r%]/g, ' ')}\nM:${sc.meter}\nL:1/16\n` + (both ? `Q:${q}=${Math.round(sc.bpm)}\n` : '');
-    if (both) abc += `%%score {1 2}\nV:1 clef=${clef}${o.name ? ` name="${qn(o.name)}"` : ''}\nV:2 clef=none stafflines=6 stem=down\nK:${sc.key.abc}\n`;
-    else abc += `%%musicspace 16\nV:1 clef=none stafflines=6 stem=down\nK:C\n`; /* la 6.ª línea va por encima: más aire bajo el título */
+    /* Acordes en la tablatura: otra tablatura debajo con el acorde de cada momento en arpegio (o.acc: posiciones de cada acorde) */
+    const acc = o.acc && o.acc.ch && o.acc.ch.length && v.measures.length ? o.acc : null, AV = both ? 3 : 2, accTab = ` clef=none stafflines=6 stem=down`;
+    if (both) abc += `%%score {1 2}${acc ? ' 3' : ''}\nV:1 clef=${clef}${o.name ? ` name="${qn(o.name)}"` : ''}\nV:2 clef=none stafflines=6 stem=down\n` + (acc ? `V:3${accTab}\n` : '') + `K:${sc.key.abc}\n`;
+    else abc += `%%musicspace 16\nV:1 clef=none stafflines=6 stem=down\n` + (acc ? `V:2${accTab}\n` : '') + `K:C\n`; /* la 6.ª línea va por encima: más aire bajo el título */
     const map = [], frets = [], ms = v.measures, per = Math.max(1, o.per || 3), cht = k === (sc.chordK || 0) ? sc.chordTxt : null;
     if (!ms.length) return { abc: abc + 'x' + sc.mt.len + '|]', map, frets, ts: both ? 1 : 0, sh: plan.sh, folded: plan.folded, T };
+    const accEv = [], B = sc.bounds || [], beat = sc.mt.beat;
+    /* Un compás de la tablatura de acompañamiento: cada pulso, el arpegio del acorde que suena (cambia donde cambia el acorde) */
+    const accMeasure = (i, last) => {
+      const a = B[i], z = B[i + 1] != null ? B[i + 1] : a + sc.mt.len; let out = '';
+      const chAt = p => { let c = null; for (const x of acc.ch) { if (x.pos <= p) c = x; else break; } return c; };
+      const beats = [], off = (z - a) % beat; let p = a; if (off) { beats.push([a, a + off]); p += off; } for (; p < z; p += beat) beats.push([p, Math.min(z, p + beat)]);
+      beats.forEach(([b0, b1]) => {
+        const cuts = [b0, ...acc.ch.map(x => x.pos).filter(x => x > b0 && x < b1), b1];
+        for (let j = 0; j < cuts.length - 1; j++) {
+          const s0 = cuts[j], s1 = cuts[j + 1], c = chAt(s0);
+          if (!c || !c.seq.length) { out += 'z' + (s1 - s0 > 1 ? s1 - s0 : ''); continue; }
+          const pat = c.seq.length >= 4 ? (beat === 6 ? [0, 1, 2, 3, 2, 1] : [0, 1, 2, 3]) : c.seq.length === 3 ? (beat === 6 ? [0, 1, 2, 1, 2, 1] : [0, 1, 2, 1]) : [0, 1, 0, 1, 0, 1];
+          for (let t = s0; t < s1; t++) {
+            const n = c.seq[pat[(t - s0) % pat.length] % c.seq.length], at = abc.length + out.length;
+            out += TAB_L[n.i]; frets.push({ start: at, end: at + 1, t: String(n.f), c: false, s: 6 - n.i });
+            accEv.push({ s: t, e: s1, midi: T.open[n.i] + n.f - (o.inst === 'gtr' ? 12 : 0) });
+          }
+        }
+        out += ' ';
+      });
+      return out + (last ? '|]' : '| ');
+    };
     /* Compases enteros de silencio seguidos: uno solo con el número (como «31» en las partituras de bandurria) */
     const units = [];
     ms.forEach((m, i) => {
-      const full = !both && m.items.length === 1 && m.items[0].rest && m.items[0].full && !(cht && [...cht.keys()].some(p => p >= m.items[0].pos && p < m.items[0].pos + m.len)), u = units[units.length - 1];
+      const full = !both && !acc && m.items.length === 1 && m.items[0].rest && m.items[0].full && !(cht && [...cht.keys()].some(p => p >= m.items[0].pos && p < m.items[0].pos + m.len)), u = units[units.length - 1];
       if (full && u && u.n) { u.n++; u.z = i; } else units.push(full ? { m, n: 1, z: i } : { m, z: i });
     });
     for (let a = 0; a < units.length; a += per) {
       const chunk = units.slice(a, a + per).map(u => Object.assign({}, u.m, { last: u.z === ms.length - 1, n: u.n }));
       if (both) { const ref = { s: abc + '[V:1] ' }; voiceItems(chunk.map(up), clef === 'treble-8', map, ref, null, cht, slB); abc = ref.s + '\n[V:2] '; }
+      else if (acc) abc += '[V:1] ';
       chunk.forEach(m => {
         if (m.n) { abc += (m.n > 1 ? 'Z' + m.n : 'z' + m.len) + ' ' + (m.last ? '|]' : '| '); return; }
         for (const it of m.items) {
@@ -630,8 +655,9 @@ const Engine = (() => {
         abc += m.last ? '|]' : '| ';
       });
       abc += '\n';
+      if (acc) { abc += '[V:' + AV + '] '; units.slice(a, a + per).forEach(u => { abc += accMeasure(u.z, u.z === ms.length - 1); }); abc += '\n'; }
     }
-    return { abc, map, frets, ts: both ? 1 : 0, sh: plan.sh, folded: plan.folded, T };
+    return { abc, map, frets, ts: both ? 1 : 0, as: acc ? AV - 1 : null, accEv: acc ? accEv : null, sh: plan.sh, folded: plan.folded, T };
   }
 
   /* ---------- MusicXML ---------- */
@@ -803,7 +829,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch (e) { 
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(document.featurePolicy && document.featurePolicy.allowsFeature('microphone')));
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
-const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
+const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, tacc: prefs.tacc !== false, pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
 const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
 const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
@@ -900,7 +926,7 @@ function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ?
 /* Escribir a mano: figura elegida (en semicorcheas), puntillo y alteración para la próxima nota */
 const wst = { on: false, fig: 4, dot: false, acc: null };
 const hasHand = () => st.voices.some(v => v.notes.some(n => n.hand && !n.deleted));
-const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, lRate: st.lRate, lRamp: st.lRamp, lHi: st.lHi })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, tacc: st.tacc, lRate: st.lRate, lRamp: st.lRamp, lHi: st.lHi })); } catch (e) {} };
 const say = t => { try { if (typeof toast === 'function') { toast(t); return; } } catch (e) {} };
 const nm = m => { try { if (typeof nName === 'function') return nName(m); } catch (e) {} return E.midiName(m); };
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -988,7 +1014,8 @@ function markup() {
       '<div class="pt-vrow"><span class="pt-vlab">Ver</span><span class="pt-fmt pt-vseg" role="group" aria-label="Cómo ver la partitura"><button type="button" data-vw="std">Partitura</button><button type="button" data-vw="tab">Tablatura</button><button type="button" data-vw="both">Las dos</button></span></div>' +
       '<div class="pt-vrow" id="pt-fmtw" hidden><span class="pt-vlab">Voces</span><span class="pt-fmt" id="pt-fmts" role="group" aria-label="Formato de la partitura"></span></div>' +
       '<div class="pt-vrow pt-tset" id="pt-tset"><span class="pt-vlab">Tablatura</span><select id="pt-tinst" aria-label="Instrumento de la tablatura"><option value="band">Bandurria y laúd</option><option value="gtr">Guitarra</option></select>' +
-      '<button type="button" class="pt-mx pt-tog" id="pt-ttrem" aria-pressed="true" title="Rayas de trémolo en las notas de negra o más largas, como se escribe para bandurria">Trémolo</button></div></div></div>' +
+      '<button type="button" class="pt-mx pt-tog" id="pt-ttrem" aria-pressed="true" title="Rayas de trémolo en las notas de negra o más largas, como se escribe para bandurria">Trémolo</button>' +
+      '<button type="button" class="pt-mx pt-tog" id="pt-tacc" aria-pressed="true" title="Los acordes de la partitura en arpegio, en otra tablatura debajo de la melodía">Acordes en arpegio</button></div></div></div>' +
     '<p class="pt-tinfo" id="pt-tinfo" hidden></p>' +
     '<div class="pt-score" id="pt-score"><p class="pt-empty">Preparando la partitura…</p></div>' +
     '<div class="pt-edit pt-dock" id="pt-dock">' +
@@ -1456,7 +1483,30 @@ function tabVoice(sc) { const v = sc.voices || []; return v[st.cur] && v[st.cur]
 const tabPer = (w, sc, base) => Math.max(1, Math.round((base != null ? base : w < 520 ? 2 : w < 900 ? 3 : 5) * 16 / sc.mt.len * (st.view === 'both' ? 0.75 : 0.85)));
 function tabOpts(sc, per) {
   const k = tabVoice(sc), m = isMulti();
-  return { k, o: { inst: st.tinst, mode: st.view, per, trem: st.ttrem && st.tinst === 'band', multi: m, part: st.voices[k] && st.voices[k].part, name: m && st.view === 'both' ? vLabel(k) : '' } };
+  return { k, o: { inst: st.tinst, mode: st.view, per, trem: st.ttrem && st.tinst === 'band', multi: m, part: st.voices[k] && st.voices[k].part, name: m && st.view === 'both' ? vLabel(k) : '', acc: tabAcc(sc) } };
+}
+/* Acordes en la tablatura: para cada acorde, la posición del generador de acordes de la app (la misma que sale en «Acordes»)
+   y las cuerdas que se tocan en arpegio, de la grave a la aguda: las de la posición si son 4 o menos (La mayor en bandurria
+   = 3-2-0-0 de la 4.ª a la 1.ª); si son más (guitarra), el bajo y las 3 de arriba. */
+const accCache = new Map();
+function accSeq(pc, qv) {
+  const key = st.tinst + '|' + pc + '|' + qv; if (accCache.has(key)) return accCache.get(key);
+  let seq = [];
+  try {
+    const C = buildChord(pc, qv || 'M', 0), V = chVoicings(C, st.tinst === 'gtr' ? 'g' : 'b'), w = V && V.list && V.list[V.best];
+    if (w) {
+      const on = []; for (let i = w.a; i <= w.b; i++) if (w.fr[i] >= 0) on.push(i);
+      /* Si la posición tiene más de 4 cuerdas, el bajo (la nota del acorde que da nombre) y las 3 más agudas */
+      const ss = on.length <= 4 ? on : [on[0], ...on.slice(-3)];
+      seq = ss.filter(i => i != null).map(i => ({ i, f: w.fr[i] }));
+    }
+  } catch (e) { seq = []; }
+  accCache.set(key, seq); return seq;
+}
+function tabAcc(sc) {
+  if (!st.tacc || !sc.chords || !sc.chords.length || typeof chVoicings !== 'function' || typeof buildChord !== 'function') return null;
+  const ch = sc.chords.map(c => ({ pos: c.pos, seq: accSeq((((c.r + st.transpose) % 12) + 12) % 12, c.q) })).sort((a, b) => a.pos - b.pos);
+  return ch.some(c => c.seq.length) ? { ch } : null;
 }
 /* Color del papel, para tapar las líneas detrás de cada número */
 function paperBg(el) {
@@ -1475,7 +1525,7 @@ function tabPost(tune, tb, bg, box) {
   const NS = 'http://www.w3.org/2000/svg', mk = (n, a) => { const e = document.createElementNS(NS, n); for (const x in a) e.setAttribute(x, a[x]); return e; };
   const frAt = (c, z) => { let b = null, bo = 0; tb.frets.forEach(e => { const o = Math.min(z, e.end) - Math.max(c, e.start); if (o > bo) { bo = o; b = e; } }); return b; };
   try {
-    (tune.lines || []).forEach(l => { const sf = l.staff && l.staff[tb.ts]; if (!sf) return; (sf.voices || []).forEach(v => v.forEach(it => {
+    (tune.lines || []).forEach(l => [tb.ts, tb.as].forEach(si => { const sf = si != null && l.staff && l.staff[si]; if (!sf) return; (sf.voices || []).forEach(v => v.forEach(it => {
       if (it.el_type !== 'note' || it.rest || !it.abselem || it.startChar == null) return;
       const fr = frAt(it.startChar, it.endChar > it.startChar ? it.endChar : it.startChar + 1); if (!fr) return;
       (it.abselem.heads || []).forEach(h => {
@@ -1489,9 +1539,9 @@ function tabPost(tune, tb, bg, box) {
         const t = mk('text', { x: cx.toFixed(2), y: (cy + 3.9).toFixed(2), 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', stroke: 'none' });
         t.textContent = fr.t; g.appendChild(t); hd.remove();
       });
-    })); });
+    })); }));
     /* Con pentagrama y tablatura, la tablatura no lleva armadura; en la tablatura sola, los acordes suben por encima de la 1.ª cuerda */
-    if (tb.ts && box) box.querySelectorAll('.abcjs-key-signature.abcjs-v1').forEach(e => e.remove());
+    if (tb.ts && box) box.querySelectorAll('.abcjs-key-signature.abcjs-v1' + (tb.as ? ', .abcjs-key-signature.abcjs-v2' : '')).forEach(e => e.remove());
     if (!tb.ts && box) box.querySelectorAll('.abcjs-chord').forEach(e => e.setAttribute('transform', 'translate(0 -9)'));
   } catch (e) {}
 }
@@ -1508,12 +1558,15 @@ function paintView() {
   q('#pt-vwl').textContent = st.view === 'tab' ? 'Tablatura' : st.view === 'both' ? 'Las dos' : 'Vista';
   q('#pt-tset').hidden = st.view === 'std';
   q('#pt-tinst').value = st.tinst; q('#pt-ttrem').setAttribute('aria-pressed', String(st.ttrem)); q('#pt-ttrem').hidden = st.tinst !== 'band';
+  const hasCh = !!(st.sc && st.sc.chords && st.sc.chords.length); q('#pt-tacc').hidden = !hasCh; q('#pt-tacc').setAttribute('aria-pressed', String(st.tacc));
   const inf = q('#pt-tinfo'), tb = st.tab; if (!inf) return;
   if (!tb || off) { inf.hidden = true; return; }
   const multi = isMulti();
   let t = (multi ? 'Tablatura de la voz «' + vLabel(tb.k) + '». ' : '') + 'Cada línea es una cuerda (arriba la 1.ª, ' + tb.T.top + ') y el número es el traste.';
   if (tb.sh) t += ' Va ' + (Math.abs(tb.sh) === 12 ? 'una octava' : 'dos octavas') + (tb.sh > 0 ? ' más aguda' : ' más grave') + ' que la voz, ' + (tb.sh > 0 ? 'en las cuerdas agudas, que es donde suena la melodía en la ' + (st.tinst === 'band' ? 'bandurria' : 'guitarra') : 'para tocarla en la zona cómoda del mástil') + '.';
   if (tb.folded) t += ' ' + (tb.folded > 1 ? tb.folded + ' notas no cabían y van' : 'Una nota no cabía y va') + ' en otra octava.';
+  if (tb.as != null) t += ' Debajo, los acordes en arpegio: un arpegio por pulso, de la cuerda grave a la aguda.';
+  else if (!hasCh) t += ' Si pones acordes (botón «Acordes»), saldrán debajo en arpegio.';
   if (multi) t += ' Para otra voz, tócala arriba.';
   inf.textContent = t; inf.hidden = false;
 }
@@ -1981,6 +2034,8 @@ function playChordNow(c) {
 }
 /* Acordes como notas para sonar: cada acorde hasta el siguiente, repetido al principio de cada compás */
 function chordEvents(sc) {
+  /* Con los acordes en arpegio en la tablatura, suenan como están escritos */
+  if (st.tab && st.tab.accEv && sc === st.sc) return st.tab.accEv.map(e => ({ s: e.s, e: e.e, midi: e.midi, v: -1, id: null }));
   const ch = (sc.chords || []), B = sc.bounds || [], end = B.length ? B[B.length - 1] : 0, out = [];
   ch.forEach((c, i) => {
     const a = c.pos, z = i + 1 < ch.length ? ch[i + 1].pos : end; if (z <= a) return;
@@ -3662,6 +3717,7 @@ function bind() {
   qq('#pt-view [data-vw]').forEach(b => b.onclick = () => { if (st.view === b.dataset.vw) return; st.view = b.dataset.vw; st.sel = null; st.msel = null; savePrefs(); render(); });
   q('#pt-tinst').onchange = e => { st.tinst = e.target.value === 'gtr' ? 'gtr' : 'band'; savePrefs(); render(); };
   q('#pt-ttrem').onclick = () => { st.ttrem = !st.ttrem; savePrefs(); render(); };
+  q('#pt-tacc').onclick = () => { st.tacc = !st.tacc; savePrefs(); render(); };
   q('#pt-pick').onchange = e => {
     const np = +e.target.value;
     /* Con notas escritas a mano o varias voces, los compases se quedan como están y la anacrusa se añade delante, vacía */
