@@ -1384,7 +1384,7 @@ function posText(clef,m){const o=dia(m)-CLEFB[clef];
 /* ============ Datos del jugador y del grupo ============ */
 const MAXH=200;
 const NET={groups:{},group:null,scope:'mine',inviteCode:'',inviteGroup:null,mode:'local',db:null,user:null,uid:null,token:null,registered:false,appUrl:'',online:false,canWrite:true,loaded:false,players:[],owner:false,status:'connecting'};
-function blankMe(){return{nick:'',av:0,inst:'Voz',insts:['Voz'],xp:0,g:0,lv:{lectura:1,signos:1,dictado:1,notas:1,afina:1,tonica:1,acordes:1,voces:1,eco:1,silencio:1,canon:1,intervalos:1,funciones:1},st:{n:0,best:0,last:''},bd:[],hist:[],updated:0};}
+function blankMe(){return{nick:'',av:0,inst:'Voz',insts:['Voz'],xp:0,g:0,lv:{lectura:1,signos:1,dictado:1,notas:1,afina:1,tonica:1,acordes:1,voces:1,eco:1,silencio:1,canon:1,intervalos:1,funciones:1},st:{n:0,best:0,last:''},bd:[],hist:[],pub:null,updated:0};}
 let ME=blankMe();
 function sanitizeP(d){
   const b=blankMe();if(!d||typeof d!=='object')return b;
@@ -1395,9 +1395,10 @@ function sanitizeP(d){
   if(Array.isArray(d.bd))b.bd=d.bd.filter(k=>BADGES.some(x=>x.k===k));
   if(Array.isArray(d.hist))b.hist=d.hist.filter(h=>h&&typeof h==='object'&&(MODE_KEYS.includes(h.m)||h.m==='reto')).slice(-MAXH).map(h=>{const o={t:Number(h.t)||0,m:h.m,l:h.l|0,s:Math.max(0,Math.round(Number(h.s)||0)),x:Math.max(0,Math.round(Number(h.x)||0)),a:Math.max(0,Math.min(100,h.a|0))};if(h.d)o.d=String(h.d).slice(0,10);if(h.rm&&MODE_KEYS.includes(h.rm))o.rm=h.rm;return o;});
   if(d.snd&&BANKS[d.snd])b.snd=d.snd;
+  b.pub=d.pub===true?true:d.pub===false?false:null;if(d.lim)b.lim=true;
   b.updated=Number(d.updated)||0;return b;
 }
-function meDoc(){return JSON.parse(JSON.stringify({nick:ME.nick,av:ME.av,inst:(ME.insts||[ME.inst])[0],insts:ME.insts||[ME.inst],xp:ME.xp,g:ME.g,lv:ME.lv,st:ME.st,bd:ME.bd,hist:ME.hist,snd:ME.snd,updated:ME.updated}));}
+function meDoc(){return JSON.parse(JSON.stringify({nick:ME.nick,av:ME.av,inst:(ME.insts||[ME.inst])[0],insts:ME.insts||[ME.inst],xp:ME.xp,g:ME.g,lv:ME.lv,st:ME.st,bd:ME.bd,hist:ME.hist,snd:ME.snd,pub:ME.pub,updated:ME.updated}));}
 const meKey=()=>'neshama-oido-me:'+(NET.uid||'local');
 function loadLocal(key){let s=null;try{s=localStorage.getItem(key);}catch(e){}if(!s)try{s=sessionStorage.getItem(key);}catch(e){}try{return s?sanitizeP(JSON.parse(s)):null;}catch(e){return null;}}
 function storeLocal(){const v=JSON.stringify(meDoc()),k=meKey(),keep=!NET.uid||NET.rem;
@@ -2263,7 +2264,7 @@ function route(){let h=(location.hash||'').replace('#','');if(h==='metronomo'||h
 function setSnd(k){if(!BANKS[k])return;S.cfg.snd=k;saveCfg();updSndBtn();if(ME.snd!==k){ME.snd=k;ME.updated=Date.now();saveMe();}try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}
 /* Si el perfil trae instrumento (por ejemplo, al entrar con tu código en otro móvil), se usa ese */
 function syncSnd(){if(ME.snd&&BANKS[ME.snd]&&S.cfg.snd!==ME.snd){S.cfg.snd=ME.snd;saveCfg();updSndBtn();try{document.dispatchEvent(new Event('neshama-snd'));}catch(e){}}}
-function renderAll(){syncSnd();renderHeader();renderView();}
+function renderAll(){syncSnd();renderHeader();renderView();if(!askPub.done)setTimeout(askPub,1500);}
 function renderView(){({jugar:renderHome,acordes:renderChords,afinar:renderTuner,partitura:()=>{if(window.renderPartitura)renderPartitura();},ranking:renderRanking,progreso:renderProgress,ajustes:renderSettings})[VIEW]();}
 function renderHeader(){
   const av=$('#me-av');av.style.setProperty('--c',COLS[ME.av||0]);av.textContent=(ME.nick||'?').charAt(0).toUpperCase();
@@ -2335,14 +2336,24 @@ function forYouHTML(){
   return '<section class="foryou"><div class="fy-h"><b>Para ti, '+esc(ME.nick)+'</b><span class="chips">'+myRoles().map(r=>'<span class="chip">'+esc(r)+'</span>').join('')+'</span></div>'+
     sg.map(x=>{const M=MODES[x.mode],L=M.levels[x.level-1];return '<button class="fy" type="button" data-m="'+x.mode+'" data-l="'+x.level+'" style="--c:'+COLS[M.col]+'"><span><b>'+M.name+' · '+esc(L.t)+'</b><small>'+esc(x.why)+'</small></span>'+play+'</button>';}).join('')+'</section>';
 }
+/* Ranking abierto («Todos los grupos» y «Por libre»): solo sale quien lo activa. A quien ya estaba apuntado
+   antes de existir la opción se le pregunta una vez. */
+function setPub(on){ME.pub=!!on;ME.updated=Date.now();saveMe();toast(on?'Ahora apareces en el ranking abierto.':'Ya no apareces en el ranking abierto: solo te ve tu grupo.');}
+function askPub(){
+  if(askPub.done||NET.mode!=='gas'||!NET.registered||!ME.nick||ME.pub!=null||S.cfg.pubAsk||!$('#sheet').hidden)return;
+  askPub.done=true;
+  openSheet('<h2>¿Apareces en el ranking abierto?</h2><p class="muted">Tu grupo te ve siempre. Además, puedes aparecer en «Todos los grupos» y en «Por libre» para que te vean personas de otros grupos: solo se ven tu apodo y tus puntos, no tus partidas. Lo puedes cambiar cuando quieras en Ajustes.</p>'+
+    '<div class="rowx"><button class="btn" type="button" id="ap-yes">Sí, aparecer</button><button class="btn ghost" type="button" id="ap-no">No, solo mi grupo</button></div>',
+  box=>{const done=v=>{S.cfg.pubAsk=1;saveCfg();closeSheet();setPub(v);if(VIEW==='ranking')renderRanking();};$('#ap-yes',box).onclick=()=>done(true);$('#ap-no',box).onclick=()=>done(false);});
+}
 function sectionsHTML(){
-  const ps=allPlayers().filter(p=>p.g>0);if(ps.length<2)return '';
+  const ps=allPlayers().filter(p=>p.g>0&&!p.lim);if(ps.length<2)return '';
   const rows=SECTIONS.map(([name,roles,col])=>{const mem=ps.filter(p=>(p.insts||[p.inst]).some(r=>roles.includes(r)));if(!mem.length)return null;const tot=mem.reduce((a,p)=>a+weekXP(p),0);return{name,col,n:mem.length,avg:Math.round(tot/mem.length)};}).filter(Boolean).sort((a,b)=>b.avg-a.avg);
   if(rows.length<2)return '';const mx=Math.max(1,...rows.map(r=>r.avg));
   return '<h3 class="vh2">Por secciones</h3><p class="note">Media de puntos por persona esta semana. Quien canta y toca suma en las dos secciones.</p><div class="secs">'+
     rows.map(r=>'<div class="sec" style="--c:'+COLS[r.col]+'"><span><b>'+r.name+'</b><small>'+r.n+' '+(r.n===1?'persona':'personas')+'</small></span><i><em style="width:'+Math.max(4,Math.round(100*r.avg/mx))+'%"></em></i><span class="v">'+r.avg+'<small> XP</small></span></div>').join('')+'</div>';
 }
-function rowHTML(r,i){const p=r.p,rk=rankOf(p.xp);return '<li class="row'+(isMe(p)?' me':'')+'"><span class="pos'+(i<3?' m'+(i+1):'')+'"><span>'+(i+1)+'</span></span>'+avHTML(p)+'<span class="who"><b>'+esc(p.nick)+(isMe(p)?' (tú)':'')+'</b><small>'+(NET.mode==='gas'&&NET.scope==='all'&&NET.groups[p.grp]?esc(NET.groups[p.grp])+' · ':'')+esc((p.insts||[p.inst]).join(' · '))+' · '+rk.name+'</small></span><span class="val">'+r.v.toLocaleString('es-ES')+'<small>'+(r.u==='XP'?'XP':esc(r.u))+'</small></span></li>';}
+function rowHTML(r,i){const p=r.p,rk=rankOf(p.xp);return '<li class="row'+(isMe(p)?' me':'')+'"><span class="pos'+(i<3?' m'+(i+1):'')+'"><span>'+(i+1)+'</span></span>'+avHTML(p)+'<span class="who"><b>'+esc(p.nick)+(isMe(p)?' (tú)':'')+'</b><small>'+(NET.mode==='gas'&&NET.scope==='all'&&NET.groups[p.grp]?esc(NET.groups[p.grp])+' · ':'')+(p.lim?'':esc((p.insts||[p.inst]).join(' · '))+' · ')+rk.name+'</small></span><span class="val">'+r.v.toLocaleString('es-ES')+'<small>'+(r.u==='XP'?'XP':esc(r.u))+'</small></span></li>';}
 function openLevels(mode){
   const M=MODES[mode],lv=ME.lv[mode];
   openSheet('<h2>'+M.name+'</h2><p class="muted">'+M.desc+'</p><ol class="levels">'+M.levels.map((L,i)=>{const n=i+1,ro=n>lv?roleOpen(mode,n):null,locked=n>lv&&!ro,best=bestAcc(mode,n);
@@ -2354,12 +2365,13 @@ const starsTxt=a=>{const n=a>=90?3:a>=70?2:a>=50?1:0;return '★'.repeat(n)+'☆
 
 /* Ranking */
 function renderRanking(){
-  const v=$('#v-ranking'),rows=board(RK),ps=allPlayers().filter(p=>p.g>0).sort((a,b)=>b.xp-a.xp);
+  const v=$('#v-ranking'),rows=board(RK),ps=allPlayers().filter(p=>p.g>0&&!p.lim).sort((a,b)=>b.xp-a.xp);
   const multi=NET.mode==='gas'&&NET.group&&Object.keys(NET.groups).length>1;
   v.innerHTML='<h2 class="vh">'+(multi&&NET.scope==='all'?'Ranking de todos los grupos':NET.mode==='gas'&&NET.group?'Ranking de '+esc(NET.group.name):'Ranking del grupo')+'</h2>'+
   '<div class="dk2"><div class="dk-a">'+(multi?'<div class="seg">'+[['mine','Mi grupo'],['all','Todos los grupos']].map(([k,t])=>'<button type="button" aria-pressed="'+(NET.scope===k)+'" data-sc="'+k+'">'+t+'</button>').join('')+'</div>':'')+
   '<div class="seg" role="tablist">'+[['semana','Esta semana'],['total','Total'],['reto','Reto de hoy']].map(([k,t])=>'<button type="button" role="tab" aria-selected="'+(RK===k)+'" data-rk="'+k+'">'+t+'</button>').join('')+'</div>'+
   (NET.status==='offline'?'<p class="note">Sin conexión al ranking compartido: aquí solo aparecen tus datos.</p>':'')+
+  (NET.mode==='gas'&&(NET.scope==='all'||isFreeG())?'<p class="note">'+(NET.scope==='all'?'De los demás grupos':'En «Por libre»')+' solo salen quienes han activado el ranking abierto.'+(NET.registered&&!ME.pub?' <button class="link" type="button" id="rk-pub">Aparecer yo también</button>':'')+'</p>':'')+
   (RK==='semana'?'<p class="note">Se reinicia cada lunes. Cuentan los puntos de todas las partidas de la semana.</p>':RK==='reto'?'<p class="note">Reto del '+fmtToday()+': '+MODES[retoMode(0)].name+'. Solo cuenta el primer intento de cada uno.</p>':'')+
   '<ol class="board">'+(rows.length?rows.map((r,i)=>rowHTML(r,i)).join(''):'<li class="empty">'+(RK==='reto'?'Nadie ha jugado el reto de hoy. ¡Estrénalo tú!':'Todavía no hay puntos aquí.')+'</li>')+'</ol>'+
   (NET.mode==='gas'&&NET.appUrl&&NET.registered&&!isFreeG()?'<p style="margin-top:14px"><button class="btn ghost sm wa" type="button" id="rk-invite">Invitar a '+esc((NET.group&&NET.group.name)||'tu grupo')+' (código o QR)</button></p>':'')+
@@ -2370,6 +2382,7 @@ function renderRanking(){
       return '<tr><td><span class="rowx">'+avHTML(p)+'<b>'+esc(p.nick)+'</b></span></td><td><span class="mini-lv">'+MODE_KEYS.map(k=>{const max=MODES[k].levels.length,lv=p.lv[k];return '<i title="'+MODES[k].name+': nivel '+lv+' de '+max+'" style="--c:'+COLS[MODES[k].col]+'"><b style="height:'+Math.round(100*lv/max)+'%"></b></i>';}).join('')+'</span><span class="num small">'+done+' de '+tot+'</span></td><td class="num">'+weekGames(p)+(weekGames(p)===1?' partida':' partidas')+'</td><td class="num">'+streakNow(p)+' d</td></tr>';}).join('')+
     '</tbody></table></div><p class="note" style="margin-top:8px">Cada barrita es un juego, en el orden de la portada: cuanto más alta, más niveles superados. Mantén el dedo o el ratón encima para ver cuál es.</p>':'<p class="empty">Cuando alguien juegue, aquí verás en qué nivel va cada uno.</p>')+'</div></div>';
   $$('[data-rk]',v).forEach(b=>b.onclick=()=>{RK=b.dataset.rk;renderRanking();});
+  const rp=$('#rk-pub',v);if(rp)rp.onclick=()=>{setPub(true);renderRanking();};
   $$('[data-sc]',v).forEach(b=>b.onclick=()=>{NET.scope=b.dataset.sc;renderRanking();});
   const ri=$('#rk-invite');if(ri)ri.onclick=openInvite;
 }
@@ -2432,6 +2445,7 @@ function renderSettings(){
       (idn.code?'<p>Tu código personal: <b class="key-mini">'+esc(idn.code.slice(0,4))+'-••••</b></p><div class="rowx"><button class="btn ghost sm" type="button" id="see-key">Ver mi código y mi acceso directo</button></div>'
         :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
       remBox('set-rem',!!NET.rem)+
+      '<label class="rem"><input type="checkbox" id="set-pub"'+(ME.pub?' checked':'')+'><span><b>Aparecer en el ranking abierto</b><small>Tu apodo y tus puntos (no tus partidas) se ven en «Todos los grupos» y en «Por libre». Tu grupo te ve siempre.</small></span></label>'+
       '<div class="rowx"><button class="btn ghost sm" type="button" id="renew-key">Cambiar mi código</button><button class="btn ghost sm danger-t" type="button" id="del-me">Borrar mi cuenta</button></div>'+
       '<p class="small">No pedimos nombre real, correo ni teléfono, y tu código se guarda cifrado.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary>'+privHTML()+'</details>'+'</div>';})():'<div class="set"><h3>Tu privacidad</h3><p class="small">No pedimos nombre real, correo ni teléfono.</p>'+'<details class="priv"><summary>Más sobre tus datos</summary>'+privHTML()+'</details>'+'</div>')
    :'<div class="set"><h3>Conexión</h3><p>'+conn+'</p>'+(NET.owner?'<p>Para que el grupo aparezca en el ranking, compártelo desde el botón Compartir de esta página. Cada músico entra con su cuenta de Claude y necesita permiso para participar (no solo para ver).</p>':'')+'</div>');
@@ -2441,6 +2455,7 @@ function renderSettings(){
   const rk=$('#renew-key');if(rk)rk.onclick=confirmRenew;
   const dm=$('#del-me');if(dm)dm.onclick=confirmDelete;
   const sr=$('#set-rem');if(sr)sr.onchange=()=>{const idn=loadIdent()||{id:NET.uid,token:NET.token};NET.rem=sr.checked;saveIdent(idn,NET.rem);storeLocal();toast(NET.rem?'Este dispositivo te recordará.':'Este dispositivo te olvidará al cerrar el navegador.');};
+  const sp=$('#set-pub');if(sp)sp.onchange=()=>setPub(sp.checked);
   const mg=$('#mygroup');if(mg)mg.onclick=openGroupSheet;
   const iv=$('#invite');if(iv)iv.onclick=openInvite;
   const jn=$('#join');if(jn)jn.onclick=()=>openWelcome();
@@ -3820,7 +3835,7 @@ async function gasFlush(){
 const PRIV=[
   ['Quién','El grupo de música Neshamá. Para cualquier duda, o para pedir o borrar tus datos, escríbenos por Instagram a @neshama.almaymusica.'],
   ['Qué guardamos si te apuntas','Tu apodo, tu grupo, lo que haces en el grupo, tu color, tus puntos e insignias y tus partidas (qué juego, qué día y cómo te fue). También tus partituras, en tu nube. Tu código personal se guarda cifrado: nadie puede leerlo. No pedimos nombre real, correo ni teléfono.'],
-  ['Quién lo ve','En el ranking se ven tu apodo, tus puntos y tus partidas de la última semana. Las partituras de tu nube solo las ves tú. Las que compartes con tu grupo las ve tu grupo, con tu apodo.'],
+  ['Quién lo ve','Los de tu grupo ven en el ranking tu apodo, tus puntos y tus partidas de la última semana. Fuera de tu grupo (en «Todos los grupos» y en «Por libre») solo apareces si activas el ranking abierto, y solo con tu apodo y tus puntos. Las partituras de tu nube solo las ves tú. Las que compartes con tu grupo las ve tu grupo, con tu apodo.'],
   ['Para qué','Solo para que funcionen el ranking, los grupos y tu nube, porque tú te apuntas (tu consentimiento). Puedes retirarlo cuando quieras borrando tu cuenta. No hay publicidad ni rastreadores, y no vendemos ni damos tus datos a nadie.'],
   ['Dónde','En una hoja de cálculo de Google que gestiona el grupo. La app, sus tipos de letra y sus librerías las sirve GitHub: no se conecta a nadie más. Google y GitHub son empresas de EE. UU. acogidas al Marco de Privacidad de Datos UE-EE. UU.'],
   ['Cuánto tiempo','Hasta que borres tu cuenta. Si pasas 2 años sin jugar ni guardar partituras, la borramos sola, con tus partituras de la nube. Las que compartiste con tu grupo se quedan en el grupo, sin tu apodo.'],
@@ -3848,10 +3863,11 @@ function openWelcome(tab){
       profileFields(tmp,true)+
       (NET.inviteGroup?'<p class="chip" style="justify-self:start">Te unes al grupo <b>'+esc(NET.inviteGroup.name)+'</b></p>'
         :'<div class="field gc"><label>¿Con quién vas a jugar?</label><p class="small muted">Cada grupo tiene su propio ranking: tu coro, tu banda o tus amigos. Puedes cambiarte de grupo cuando quieras desde Ajustes.</p>'+
-          '<div class="gc-opts" role="radiogroup" aria-label="Con quién vas a jugar">'+[['code','Tengo un código de grupo','Te lo da alguien de tu grupo. Si no tienes ninguno, elige «Voy por libre»'],['new','Quiero crear mi grupo','Para tu coro, tu banda o tus amigos'],['free','Voy por libre','Juegas con ranking y te unes a un grupo cuando quieras']].map(([k,t,d])=>'<button type="button" role="radio" aria-checked="false" data-gc="'+k+'"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><div id="gc-box"></div></div>')
+          '<div class="gc-opts" role="radiogroup" aria-label="Con quién vas a jugar">'+[['code','Tengo un código de grupo','Te lo da alguien de tu grupo. Si no tienes ninguno, elige «Voy por libre»'],['new','Quiero crear mi grupo','Para tu coro, tu banda o tus amigos'],['free','Voy por libre','Te unes a un grupo cuando quieras. En «Por libre» solo sale quien activa el ranking abierto']].map(([k,t,d])=>'<button type="button" role="radio" aria-checked="false" data-gc="'+k+'"><b>'+t+'</b><small>'+d+'</small></button>').join('')+'</div><div id="gc-box"></div></div>')
      :'<p class="muted">Escribe tu código personal: son 8 letras y números, por ejemplo K7QM-3XPA.</p>'+
       '<div class="field"><label for="f-key">Tu código</label><input type="text" id="f-key" class="key-in" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>')+
-    (isNew?'<label class="rem"><input type="checkbox" id="f-age"><span><b>Tengo 14 años o más, o mis padres me dejan</b><small>Si tienes menos de 14 años, pide permiso a tu padre, madre o tutor antes de apuntarte.</small></span></label>':'')+
+    (isNew?'<label class="rem"><input type="checkbox" id="f-age"><span><b>Tengo 14 años o más, o mis padres me dejan</b><small>Si tienes menos de 14 años, pide permiso a tu padre, madre o tutor antes de apuntarte.</small></span></label>'+
+      '<label class="rem"><input type="checkbox" id="f-pub"><span><b>Aparecer también en el ranking abierto</b><small>Tu apodo y tus puntos se verán en «Todos los grupos» y en «Por libre». Si no lo marcas, solo te ve tu grupo. Lo puedes cambiar en Ajustes.</small></span></label>':'')+
     remBox('f-rem',false)+
     '<p class="small" id="f-err" role="alert" style="color:var(--bad)"></p>'+
     '<div class="rowx"><button class="btn" type="button" id="f-ok">'+(isNew?'Entrar al ensayo':'Entrar')+'</button><button class="link" type="button" id="f-skip">Ahora no, solo probar</button></div>'+
@@ -3865,7 +3881,7 @@ function openWelcome(tab){
     const paintGc=()=>{$$('[data-gc]',box).forEach(b=>b.setAttribute('aria-checked',String(b.dataset.gc===gc)));const hb=$('#gc-box',box);if(!hb)return;
       hb.innerHTML=gc==='code'?'<input type="text" id="f-grp" autocomplete="off" autocapitalize="characters" aria-label="Código del grupo" placeholder="Código del grupo" value="'+esc(NET.inviteCode||'')+'">'
         :gc==='new'?'<input type="text" id="f-gname" maxlength="30" aria-label="Nombre del grupo nuevo" placeholder="Ej.: Coro San José"><p class="small muted">Al entrar te daremos el código y un QR para invitar a los tuyos.</p>'
-        :gc==='free'?'<p class="small muted">Entrarás en el grupo abierto «Por libre». Si luego te invitan, te cambias desde Ajustes sin perder tus puntos.</p>':'';err('');};
+        :gc==='free'?'<p class="small muted">Entrarás en el grupo abierto «Por libre». Los demás que juegan por libre solo te verán si marcas «Aparecer también en el ranking abierto». Si luego te invitan, te cambias desde Ajustes sin perder tus puntos.</p>':'';err('');};
     $$('[data-gc]',box).forEach(b=>b.onclick=()=>{gc=b.dataset.gc;paintGc();const f=$('#gc-box input',box);if(f)f.focus();});paintGc();
     const busy=(on,t)=>{btn.disabled=on;btn.textContent=on?t:(isNew?'Entrar al ensayo':'Entrar');};
     const goNew=async()=>{
@@ -3885,7 +3901,7 @@ function openWelcome(tab){
         grp=made.code;}
       else return err('Elige con quién vas a jugar: con un código, creando tu grupo o por libre.');
       busy(true,'Entrando…');err('');
-      try{const id=randId(12),token=randId(24),draft=Object.assign(meDoc(),{nick,inst:tmp.insts[0],insts:tmp.insts.slice(),av:tmp.av,updated:Date.now()});
+      try{const id=randId(12),token=randId(24),draft=Object.assign(meDoc(),{nick,inst:tmp.insts[0],insts:tmp.insts.slice(),av:tmp.av,pub:!!(($('#f-pub',box)||{}).checked),updated:Date.now()});
         const r=await gas('register',{id,token,nick,group:grp,json:JSON.stringify(draft)});
         if(r&&r.ok&&r.code){loginDone({id,token,group:r.group,data:draft},r.code,rem());closeSheet();gasPoll();renderAll();
           showCode(r.code,{first:true,then:gc==='new'?openInvite:null});return;}
