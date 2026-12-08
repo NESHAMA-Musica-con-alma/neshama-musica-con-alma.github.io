@@ -1570,10 +1570,11 @@ function tabPost(tune, tb, bg, box) {
         const g = hd.parentNode, par = g.parentNode, b = hd.getBBox(), cy = b.y + b.height / 2, sm = g.querySelector('.abcjs-stem');
         let cx = b.x + b.width / 2;
         if (sm) { try { const sb = sm.getBBox(); if (sb.height > 4 && sb.y > cy - 2) cx = sb.x + sb.width / 2; } catch (e) {} }
-        const two = ft.length > 1, hw = two ? 6.4 : 3.8;
-        par.insertBefore(mk('rect', { x: (cx - hw - 1).toFixed(2), y: (cy - 5.6).toFixed(2), width: (2 * hw + 2).toFixed(2), height: 11.2, fill: bg, stroke: 'none' }), g);
-        if (fr.c) par.insertBefore(mk('ellipse', { cx: cx.toFixed(2), cy: cy.toFixed(2), rx: two ? 9 : 6.6, ry: 6.6, fill: bg, stroke: '#2b2a22', 'stroke-width': 1.1 }), g);
-        const t = mk('text', { x: cx.toFixed(2), y: (cy + 3.9).toFixed(2), 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', stroke: 'none' });
+        /* Acorde apilado: números más pequeños y sin círculo, para que no se monten (las cuerdas están muy juntas) */
+        const stk = hs.length > 1, two = ft.length > 1, hw = stk ? (two ? 5 : 2.9) : two ? 6.4 : 3.8, fs = stk ? 8.6 : 11;
+        par.insertBefore(mk('rect', { x: (cx - hw - 1).toFixed(2), y: (cy - (stk ? 4.3 : 5.6)).toFixed(2), width: (2 * hw + 2).toFixed(2), height: stk ? 8.6 : 11.2, fill: bg, stroke: 'none' }), g);
+        if (fr.c && !stk) par.insertBefore(mk('ellipse', { cx: cx.toFixed(2), cy: cy.toFixed(2), rx: two ? 9 : 6.6, ry: 6.6, fill: bg, stroke: '#2b2a22', 'stroke-width': 1.1 }), g);
+        const t = mk('text', { x: cx.toFixed(2), y: (cy + (stk ? 3.1 : 3.9)).toFixed(2), 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, 'font-family': 'Arial, Helvetica, sans-serif', stroke: 'none' });
         t.textContent = ft; g.appendChild(t); hd.remove();
       });
     })); }));
