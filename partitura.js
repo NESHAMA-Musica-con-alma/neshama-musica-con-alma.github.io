@@ -54,7 +54,7 @@ const Engine = (() => {
     const HOP = Math.round(sr * 0.0116), W = Math.round(sr * 0.0232);
     const tauMin = Math.max(2, Math.floor(sr / 2600)), tauMax = Math.ceil(sr / 65);
     const n = Math.max(0, Math.floor((x.length - W - tauMax - 1) / HOP));
-    const rms = new Float32Array(n), midi = new Float32Array(n).fill(NaN), conf = new Float32Array(n);
+    const rms = new Float32Array(n), midi = new Float32Array(n).fill(NaN), conf = new Float32Array(n), alt = new Float32Array(n).fill(NaN);
     for (let i = 0; i < n; i++) {
       let s = 0; const o = i * HOP;
       for (let j = 0; j < W; j++) s += x[o + j] * x[o + j];
@@ -69,7 +69,21 @@ const Engine = (() => {
       if (rms[i] > thr) {
         const [f, c] = yin(x, i * HOP, W, tauMin, tauMax, sr, d, cm, 0.15);
         conf[i] = c;
-        if (c > 0.72 && f > 60 && f < 2700) midi[i] = 69 + 12 * Math.log2(f / 440);
+        if (c > 0.72 && f > 60 && f < 2700) {
+          midi[i] = 69 + 12 * Math.log2(f / 440);
+          /* Otra lectura más aguda posible: cuando dos cuerdas suenan a la vez (la nueva y una al aire que sigue sonando, como
+             La y Mi en la bandurria), el hueco más hondo es el «tono común» de las dos, una o dos octavas por debajo, y la nota
+             de verdad queda en un hueco algo menos hondo, más arriba. Se guarda por si luego la nota se queda sola muy abajo. */
+          /* El hueco agudo tiene que caer en tau/2, tau/3, tau/4…: la nota real es un armónico exacto del tono común */
+          const tau = sr / f; let bt = 0, bv = 0.5;
+          for (let t = tauMin + 1; t < tau * 0.75; t++) if (cm[t] < bv && cm[t] <= cm[t - 1] && cm[t] <= cm[t + 1]) {
+            const k = Math.round(tau / t); if (k >= 2 && k <= 6 && Math.abs(tau / t - k) < 0.15 * k) { bv = cm[t]; bt = t; }
+          }
+          if (bt) { const a0 = cm[bt - 1], c0 = cm[bt + 1], den = a0 + c0 - 2 * cm[bt], tb = den > 0 ? bt + (a0 - c0) / (2 * den) : bt;
+            /* si cae cerca de un armónico exacto del tono común, el armónico (la otra cuerda desplaza un poco el hueco) */
+            const am = 69 + 12 * Math.log2(sr / tb / 440), hm = midi[i] + 12 * Math.log2(Math.round(tau / tb));
+            alt[i] = Math.abs(am - hm) < 1.2 ? hm : am; }
+        }
       }
       if (Date.now() - t0 > 40) { if (onProgress) onProgress(i / n); await sleep(); t0 = Date.now(); }
     }
@@ -156,7 +170,10 @@ const Engine = (() => {
         for (let k = a; k <= b; k++) if (v[k]) vals.push(sm[k]);
         for (let k = cur.sf; k <= endF; k++) e += rms[k];
         const pf = median(vals); let tr = 0; for (let k = cur.sf; k <= endF; k++) tr += trem[k];
-        if (isFinite(pf)) notes.push({ start: T(cur.sf), end: T(endF) + HOP / sr, midi: Math.round(pf), pf, energy: e / len, byOnset: cur.byOnset, fx: tr * 2 >= len ? 4 : 0 });
+        /* la lectura aguda que más se repite en el centro de la nota (si sale en una cuarta parte de las tramas o más) */
+        const cnt = new Map(); for (let k = a; k <= b; k++) if (v[k] && !isNaN(alt[k])) { const r = Math.round(alt[k] - tuning); cnt.set(r, (cnt.get(r) || 0) + 1); }
+        let am = NaN, ac = 0; cnt.forEach((c, r) => { if (c > ac || (c === ac && Math.abs(r - Math.round(pf)) < Math.abs(am - Math.round(pf)))) { ac = c; am = r; } });
+        if (isFinite(pf)) notes.push({ start: T(cur.sf), end: T(endF) + HOP / sr, midi: Math.round(pf), pf, energy: e / len, byOnset: cur.byOnset, fx: tr * 2 >= len ? 4 : 0, alt: ac >= 2 && ac * 4 >= b - a + 1 ? am : NaN });
       }
       cur = null;
     };
@@ -178,7 +195,15 @@ const Engine = (() => {
       if (p && p.midi === nt.midi && ((!nt.byOnset && (nt.start - p.end < 0.03 || (nt.start - p.end < 0.1 && nt.energy < p.energy * 0.6))) || (p.fx & nt.fx & 4 && nt.start - p.end < 0.08))) { p.end = nt.end; p.fx |= nt.fx; continue; }
       out.push(nt);
     }
-    out.forEach((nt, i) => { nt.id = i; });
+    /* Notas que caen muy por debajo de las de alrededor (9 semitonos o más) y que tenían otra lectura más aguda que encaja con
+       ellas: era el «tono común» de dos cuerdas sonando a la vez, no la nota tocada. Se sube a la lectura aguda. */
+    const ctxOf = i => median(out.slice(Math.max(0, i - 3), i).concat(out.slice(i + 1, i + 4)).map(x => x.midi));
+    for (let pass = 0; pass < 3; pass++) out.forEach((nt, i) => {
+      if (!isFinite(nt.alt) || out.length < 3) return;
+      const c = ctxOf(i);
+      if (nt.midi <= c - 9 && Math.abs(nt.alt - c) <= 7) { nt.pf = nt.alt; nt.midi = Math.round(nt.alt); nt.alt = NaN; }
+    });
+    out.forEach((nt, i) => { nt.id = i; delete nt.alt; });
     return { notes: out, track: { hop: HOP / sr, t0: W * 0.5 / sr, midi: sm, voiced: v }, duration: x.length / sr, tuning };
   }
 
@@ -2912,7 +2937,7 @@ function sync() {
   for (let v = unit; v < mt.len; v += unit) h += '<option value="' + v + '">' + v / unit + ' ' + (v / unit > 1 ? nmz[1] : nmz[0]) + '</option>';
   q('#pt-pick').innerHTML = h; if (st.pickup >= mt.len || st.pickup % unit) st.pickup = 0; q('#pt-pick').value = String(st.pickup);
   if (!rec.on) q('#pt-lsub').textContent = rec.plan ? 'Tempo ' + Math.round(st.bpm) + ' · compás ' + st.meter + ', los de la partitura.'
-    : 'Tempo ' + Math.round(st.bpm) + ' · compás ' + st.meter + ' (cámbialos abajo, en «Ritmo»). Con metrónomo, usa auriculares para que el clic no se grabe.' + (st.voices.length > 1 ? ' Grabar aquí empieza una partitura nueva (la actual queda en «Mis partituras»); para añadir una voz usa «Añadir voz».' : '');
+    : 'Tempo ' + Math.round(st.bpm) + ' · compás ' + st.meter + ' (cámbialos abajo, en «Ritmo»). Con metrónomo, usa auriculares para que el clic no se grabe. Con bandurria, guitarra u otro instrumento suele salir mejor grabar con la grabadora del móvil y subir el audio: el móvil trata el micrófono de una web como si fuera una llamada.' + (st.voices.length > 1 ? ' Grabar aquí empieza una partitura nueva (la actual queda en «Mis partituras»); para añadir una voz usa «Añadir voz».' : '');
 }
 const setBpm = v => { const nb = Math.max(30, Math.min(260, v)); rescaleHand(st.bpm, nb); st.bpm = nb; st.auto = false; sync(); render(); paintWbar(); };
 function setMeter(m) {
