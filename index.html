@@ -2440,7 +2440,7 @@ function renderSettings(){
   (NET.mode==='gas'?
     '<div class="set"><h3>Ranking del grupo</h3>'+(NET.registered?'<p>Entras como <b style="color:var(--text)">'+esc(ME.nick)+'</b> en el grupo <b style="color:var(--text)">'+esc((NET.group&&NET.group.name)||'')+'</b>'+(NET.group?' (código '+esc(NET.group.code)+')':'')+'. Para jugar desde otro dispositivo, elige «Ya tengo código» y escribe tu código personal.</p>':'<p>Ahora juegas sin apuntarte: tus puntos y tus partituras se guardan solo en este dispositivo. Apúntate con un apodo (sin email ni contraseña) para conservarlos en cualquier móvil u ordenador y entrar en el ranking.</p>')+
     (NET.status==='offline'?'<p>Sin conexión ahora mismo.</p>':'')+
-    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Cerrar sesión en este dispositivo</button>':'<button class="btn sm" type="button" id="join">Apuntarme con un apodo</button>')+'</div></div>'+
+    '<div class="rowx">'+(NET.registered?(isFreeG()?'':'<button class="btn sm" type="button" id="invite">Invitar a mi grupo</button>')+'<button class="btn '+(isFreeG()?'':'ghost ')+'sm" type="button" id="mygroup">'+(isFreeG()?'Unirme a un grupo o crear el mío':'Cambiar de grupo')+'</button><button class="btn ghost sm" type="button" id="logout">Cerrar sesión</button>':'<button class="btn sm" type="button" id="join">Apuntarme con un apodo</button>')+'</div></div>'+
     (NET.registered?(()=>{const idn=loadIdent()||{};return '<div class="set"><h3>Tu código y tu privacidad</h3>'+
       (idn.code?'<p>Tu código personal: <b class="key-mini">'+esc(idn.code.slice(0,4))+'-••••</b></p><div class="rowx"><button class="btn ghost sm" type="button" id="see-key">Ver mi código y mi acceso directo</button></div>'
         :'<p>Este dispositivo no guarda tu código. Si no lo tienes apuntado, pide uno nuevo.</p>')+
@@ -4012,7 +4012,7 @@ function openGroupSheet(){
   },true);
 }
 function confirmLogout(){
-  openSheet('<h2>¿Cerrar sesión en este dispositivo?</h2><p class="muted">Sigues en tu grupo y tu progreso sigue guardado en el ranking. Para volver a entrar necesitarás tu código personal'+(loadIdent()&&loadIdent().code?' (<b style="color:var(--text)">'+esc(loadIdent().code)+'</b>, apúntalo)':'')+'.</p><div class="rowx"><button class="btn ghost" type="button" id="lo-no">Cancelar</button><button class="btn" type="button" id="lo-yes">Cerrar sesión</button></div>',
+  openSheet('<h2>¿Cerrar sesión en este dispositivo?</h2><p class="muted">Sigues en tu grupo y tu progreso sigue guardado en el ranking. Para volver a entrar necesitarás tu código personal'+(loadIdent()&&loadIdent().code?' (<b style="color:var(--text)">'+esc(loadIdent().code)+'</b>, apúntalo)':'')+'.</p><div class="rowx"><button class="btn ghost" type="button" id="lo-no">Cancelar</button><button class="btn" type="button" id="lo-yes">Cerrar sesión en este dispositivo</button></div>',
   box=>{$('#lo-no',box).onclick=closeSheet;$('#lo-yes',box).onclick=()=>{forgetDevice();ME=blankMe();closeSheet();renderAll();openWelcome('old');};});
 }
 const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
