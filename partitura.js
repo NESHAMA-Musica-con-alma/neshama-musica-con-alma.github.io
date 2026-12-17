@@ -323,7 +323,7 @@ const Engine = (() => {
       if (e <= 0) continue; if (s < 0) s = 0; if (e <= s) e = s + o.grid;
       const dd = e - s, q = dd > 8 ? 4 : dd > 4 ? 2 : 1;
       if (q > o.grid && !n.exact) e = s + Math.max(q, Math.round(dd / q) * q);
-      ev.push({ s, e, midi: n.midi + (o.transpose || 0), id: n.id, sec: n.end - n.start, exact: !!n.exact, fx: n.fx || 0 });
+      ev.push({ s, e, rs: n.exact ? s : (n.start - origin) / (gsx / o.grid), re: n.exact ? e : (n.end - origin) / (gsx / o.grid), midi: n.midi + (o.transpose || 0), id: n.id, sec: n.end - n.start, exact: !!n.exact, fx: n.fx || 0 });
     }
     ev.sort((a, b) => a.s - b.s || b.sec - a.sec);
     const ded = [];
@@ -333,7 +333,8 @@ const Engine = (() => {
       const nx = ev[i + 1]; if (!nx) break;
       if (ev[i].e > nx.s) ev[i].e = nx.s;
       const gap = nx.s - ev[i].e, dur = ev[i].e - ev[i].s;
-      if (gap > 0 && !ev[i].exact && (gap <= 1 || (gap <= 2 && dur >= 4))) ev[i].e = nx.s;
+      const fl = o.fill === 'auto' || o.fill == null ? gap <= 1 || (gap <= 2 && dur >= 4) : gap <= o.fill * METERS[o.meter].beat;
+      if (gap > 0 && !ev[i].exact && fl) ev[i].e = nx.s;
     }
     return ev;
   }
@@ -404,7 +405,9 @@ const Engine = (() => {
     (o.chords || []).forEach((c, i) => { const pos = Math.round((c.t - origin) / s16); if (pos >= 0 && isFinite(pos)) chm.set(pos, { pos, r: c.r, q: c.q || '', f: c.f || 0, i }); });
     res.chords = [...chm.values()].sort((a, b) => a.pos - b.pos); res.chordK = o.chordK || 0;
     const total = Math.max(...allEv.map(x => x.e), o.minEnd || 0, ...res.chords.map(c => c.pos + 1));
-    const bounds = [0]; let b = o.pickup > 0 ? o.pickup : mt.len; bounds.push(b);
+    /* «Quitar compases vacíos del principio»: solo se salta los compases enteros antes de la primera nota o acorde */
+    const lead = o.trim && !o.pickup ? Math.floor(Math.min(...allEv.map(x => x.s), ...res.chords.map(c => c.pos)) / mt.len) * mt.len : 0;
+    const bounds = [lead]; let b = lead + (o.pickup > 0 ? o.pickup : mt.len); bounds.push(b);
     while (b < total) { b += mt.len; bounds.push(b); }
     res.bounds = bounds;
     res.voices = evs.map((ev, k) => {
@@ -757,13 +760,18 @@ const Engine = (() => {
   }
 
   /* ---------- MIDI ---------- */
-  function toMIDI(sc, lay) {
-    if (lay && sc.voices && sc.voices.filter(v => v.events.length).length > 1) return toMIDIMulti(sc, lay);
+  /* Fuerza del ajuste al compás en el MIDI: 1 = justo en la rejilla, 0 = como tocaste (con el tempo fijo de la partitura) */
+  function midiTicks(e, off, qs) {
+    const k = qs == null ? 1 : qs, a = Math.max(0, Math.round(off + (e.rs != null ? e.rs + (e.s - e.rs) * k : e.s) * 120)), z0 = Math.round(off + (e.re != null ? e.re + (e.e - e.re) * k : e.e) * 120);
+    return [a, Math.max(a + 6, z0)];
+  }
+  function toMIDI(sc, lay, qs) {
+    if (lay && sc.voices && sc.voices.filter(v => v.events.length).length > 1) return toMIDIMulti(sc, lay, qs);
     const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
     const qb = sc.mt.beat === 6 ? sc.bpm * 1.5 : sc.bpm, us = Math.round(60e6 / qb);
-    const off = sc.pickup > 0 ? (sc.mt.len - sc.pickup) * 120 : 0;
+    const off = (sc.pickup > 0 ? (sc.mt.len - sc.pickup) * 120 : 0) - (sc.bounds ? sc.bounds[0] : 0) * 120;
     const msgs = [];
-    sc.events.forEach(e => { msgs.push([off + e.s * 120, 1, 0x90, e.midi, 88]); msgs.push([off + e.e * 120, 0, 0x80, e.midi, 0]); });
+    sc.events.forEach(e => { const [a, z] = midiTicks(e, off, qs); msgs.push([a, 1, 0x90, e.midi, 88]); msgs.push([z, 0, 0x80, e.midi, 0]); });
     msgs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const tr = [0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255,
       0, 0xff, 0x58, 4, sc.mt.num, Math.log2(sc.mt.den), sc.mt.beat === 6 ? 36 : 24, 8,
@@ -775,10 +783,10 @@ const Engine = (() => {
     return new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 1, 0xe0, 0x4d, 0x54, 0x72, 0x6b, (len >>> 24) & 255, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...tr]);
   }
 
-  function toMIDIMulti(sc, lay) {
+  function toMIDIMulti(sc, lay, qs) {
     const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
     const qb = sc.mt.beat === 6 ? sc.bpm * 1.5 : sc.bpm, us = Math.round(60e6 / qb);
-    const off = sc.pickup > 0 ? (sc.mt.len - sc.pickup) * 120 : 0;
+    const off = (sc.pickup > 0 ? (sc.mt.len - sc.pickup) * 120 : 0) - (sc.bounds ? sc.bounds[0] : 0) * 120;
     const chunk = tr => { const l = tr.length; return [0x4d, 0x54, 0x72, 0x6b, (l >>> 24) & 255, (l >> 16) & 255, (l >> 8) & 255, l & 255, ...tr]; };
     const head = [0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255,
       0, 0xff, 0x58, 4, sc.mt.num, Math.log2(sc.mt.den), sc.mt.beat === 6 ? 36 : 24, 8,
@@ -789,7 +797,7 @@ const Engine = (() => {
       const name = Array.from(new TextEncoder().encode(x.p.name));
       const tr = [0, 0xff, 0x03, ...vlq(name.length), ...name, 0, 0xc0 | ch, 52];
       const msgs = [];
-      x.v.events.forEach(e => { msgs.push([off + e.s * 120, 1, 0x90 | ch, e.midi, 88]); msgs.push([off + e.e * 120, 0, 0x80 | ch, e.midi, 0]); });
+      x.v.events.forEach(e => { const [a, z] = midiTicks(e, off, qs); msgs.push([a, 1, 0x90 | ch, e.midi, 88]); msgs.push([z, 0, 0x80 | ch, e.midi, 0]); });
       msgs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       let t = 0; msgs.forEach(m => { tr.push(...vlq(m[0] - t), m[2], m[3], m[4]); t = m[0]; });
       tr.push(0, 0xff, 0x2f, 0); return chunk(tr);
@@ -858,7 +866,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch (e) { 
 const isAndroid = /Android/i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const liveOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext && (!inFrame || !!(document.featurePolicy && document.featurePolicy.allowsFeature('microphone')));
 let prefs = {}; try { prefs = JSON.parse(localStorage.getItem('neshama-partitura') || '{}'); } catch (e) {}
-const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, tacc: prefs.tacc === false || prefs.tacc === 'off' ? 'off' : prefs.tacc === 'blk' ? 'blk' : 'arp', pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
+const st = { lRate: [0.5, 0.75, 1].includes(prefs.lRate) ? prefs.lRate : 0.75, lRamp: !!prefs.lRamp, lHi: prefs.lHi !== false, view: ['tab', 'both'].includes(prefs.view) ? prefs.view : 'std', tinst: prefs.tinst === 'gtr' ? 'gtr' : 'band', ttrem: prefs.ttrem !== false, tacc: prefs.tacc === false || prefs.tacc === 'off' ? 'off' : prefs.tacc === 'blk' ? 'blk' : 'arp', pChd: !!prefs.pChd, aMet: prefs.aMet || 'cnt', pMet: !!prefs.pMet, pCnt: !!prefs.pCnt, pdfO: prefs.pdfO || 'v', pdfS: prefs.pdfS || 'n', aFmt: prefs.aFmt || 'mp3', aSpd: prefs.aSpd || 1, bpm: 100, meter: '4/4', grid: prefs.grid || 1, fill: ['auto', '0', '0.5', '1', '2'].includes(prefs.fill) ? prefs.fill : 'auto', trim: !!prefs.trim, qs: [1, 0.5, 0].includes(prefs.qs) ? prefs.qs : 1, pickup: 0, anchor: { phase: 0 }, transpose: prefs.transpose || 0, key: 'auto', clef: 'auto', title: 'Himno de la alegría', sel: null, undo: [], sc: null, abc: '', map: [], byChar: new Map(), audioURL: null, metro: prefs.metro !== false, w: 0, voices: [], cur: 0, nextId: 1, fmt: prefs.fmt === 'coro' ? 'coro' : '4', pmute: {}, demo: true, lay: null };
 /* Voces del coro: cada una se graba aparte y todas comparten tempo, compás y armadura */
 const PARTS = { L: { name: 'Solista', abbr: 'Solo.', color: '#A23B72' }, S: { name: 'Sopranos', abbr: 'S.', color: '#BD6B26' }, A: { name: 'Contraltos', abbr: 'A.', color: '#5E6B2E' }, T: { name: 'Tenores', abbr: 'T.', color: '#3E6E8E' }, B: { name: 'Bajos', abbr: 'B.', color: '#7A4E7E' } };
 const PORDER = ['S', 'A', 'T', 'B', 'L'], MAXV = 5;
@@ -955,7 +963,7 @@ function popUndo() { const u = JSON.parse(st.undo.pop()), a = Array.isArray(u) ?
 /* Escribir a mano: figura elegida (en semicorcheas), puntillo y alteración para la próxima nota */
 const wst = { on: false, fig: 4, dot: false, acc: null };
 const hasHand = () => st.voices.some(v => v.notes.some(n => n.hand && !n.deleted));
-const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, tacc: st.tacc, lRate: st.lRate, lRamp: st.lRamp, lHi: st.lHi })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem('neshama-partitura', JSON.stringify({ grid: st.grid, fill: st.fill, trim: st.trim, qs: st.qs, transpose: st.transpose, metro: st.metro, fmt: st.fmt, pdfO: st.pdfO, pdfS: st.pdfS, aFmt: st.aFmt, aSpd: st.aSpd, aMet: st.aMet, pMet: st.pMet, pCnt: st.pCnt, pChd: st.pChd, view: st.view, tinst: st.tinst, ttrem: st.ttrem, tacc: st.tacc, lRate: st.lRate, lRamp: st.lRamp, lHi: st.lHi })); } catch (e) {} };
 const say = t => { try { if (typeof toast === 'function') { toast(t); return; } } catch (e) {} };
 const nm = m => { try { if (typeof nName === 'function') return nName(m); } catch (e) {} return E.midiName(m); };
 const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1125,6 +1133,11 @@ function markup() {
     '<label class="pt-l" for="pt-pick">Anacrusa (notas antes del primer compás)</label><select id="pt-pick"></select>' +
     '<p>En una partitura escrita a mano o con varias voces, la anacrusa se añade delante, vacía, y todo lo demás se corre a la derecha.</p>' +
     '<label class="pt-l">Figura más corta</label><div class="seg" id="pt-grid"><button type="button" data-g="2">Corchea</button><button type="button" data-g="1">Semicorchea</button></div>' +
+    '<label class="pt-l">Silencios cortos entre notas</label><div class="seg" id="pt-fill">' + [['auto', 'Automático'], ['0', 'Dejarlos'], ['0.5', 'Hasta ½ pulso'], ['1', 'Hasta 1 pulso'], ['2', 'Hasta 2 pulsos']].map(([v, t]) => '<button type="button" data-f="' + v + '">' + t + '</button>').join('') + '</div>' +
+    '<p>«Rellenar» alarga cada nota hasta la siguiente cuando el hueco es pequeño, y la partitura (y la tablatura) salen más limpias. «Dejarlos» escribe todos los silencios.</p>' +
+    '<label class="pt-l"><input type="checkbox" id="pt-trim"> Quitar los compases vacíos del principio</label>' +
+    '<label class="pt-l">Ajuste de las notas en el MIDI</label><div class="seg" id="pt-qs">' + [['1', 'Exacto'], ['0.5', 'A medias'], ['0', 'Como lo tocaste']].map(([v, t]) => '<button type="button" data-q="' + v + '">' + t + '</button>').join('') + '</div>' +
+    '<p>Solo afecta al archivo MIDI: «A medias» conserva parte de tu forma de tocar; «Como lo tocaste» no mueve las notas de donde sonaron.</p>' +
   '</div>' +
   '<div class="set"><h3>Escritura</h3>' +
     '<label class="pt-l" for="pt-key">Armadura</label><select id="pt-key"><option value="auto">Automática</option>' + [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map(k => '<option value="' + k + '">' + (k ? Math.abs(k) + (k > 0 ? '♯' : '♭') + ' · ' : 'Sin alteraciones · ') + E.esName(KEYN[k]) + ' mayor</option>').join('') + '</select>' +
@@ -1452,7 +1465,7 @@ function paintAudio() {
 }
 
 /* ---------- partitura ---------- */
-const opts = () => ({ bpm: st.bpm, meter: st.meter, grid: st.grid, pickup: st.pickup, anchor: st.anchor, transpose: st.transpose, key: st.key, clef: st.clef, title: st.title, minEnd: Math.max(0, ...st.voices.map(v => v.wpos || 0)), chords: st.chords || [], chordK: chordVoice() });
+const opts = () => ({ bpm: st.bpm, meter: st.meter, grid: st.grid, fill: st.fill === 'auto' ? 'auto' : +st.fill, trim: st.trim && !wst.on, pickup: st.pickup, anchor: st.anchor, transpose: st.transpose, key: st.key, clef: st.clef, title: st.title, minEnd: Math.max(0, ...st.voices.map(v => v.wpos || 0)), chords: st.chords || [], chordK: chordVoice() });
 function render() {
   const multi = isMulti() || (wst.on && st.voices.length > 1), sc = E.buildMulti(st.voices.map(v => v.notes), opts());
   /* Con varias voces la rejilla queda fija en el primer compás, para que todas sigan alineadas */
@@ -3035,6 +3048,9 @@ function sync() {
   q('#pt-bpm').value = Math.round(st.bpm); q('#pt-metro').checked = st.metro;
   qq('#pt-meter button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === st.meter)));
   qq('#pt-grid button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.g === st.grid)));
+  qq('#pt-fill button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === st.fill)));
+  qq('#pt-qs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === st.qs)));
+  q('#pt-trim').checked = !!st.trim;
   qq('#pt-clef button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === st.clef)));
   q('#pt-key').value = String(st.key); q('#pt-trans').value = String(st.transpose);
   const mt = E.METERS[st.meter], unit = mt.beat === 6 ? 2 : 4, nmz = mt.beat === 6 ? ['corchea', 'corcheas'] : ['tiempo', 'tiempos'];
@@ -3110,7 +3126,7 @@ function saveZip() {
   const sc = st.sc; if (!sc || !sc.events.length) { say('Todavía no hay notas que guardar.'); return; }
   const lay = st.lay ? Object.assign({}, st.lay, { per: 4 }) : null;
   const lyr = st.lyr || lyrAll(sc);
-  save(slug() + '.zip', E.zip([{ name: slug() + '.musicxml', data: E.toMusicXML(sc, lay, lyr, st.tab ? { k: st.tab.k, inst: st.tinst } : null) }, { name: slug() + '.mid', data: E.toMIDI(sc, lay) }, { name: slug() + '.abc', data: lay ? E.toABC(sc, lay, lyr).abc : st.abc }]), 'application/zip');
+  save(slug() + '.zip', E.zip([{ name: slug() + '.musicxml', data: E.toMusicXML(sc, lay, lyr, st.tab ? { k: st.tab.k, inst: st.tinst } : null) }, { name: slug() + '.mid', data: E.toMIDI(sc, lay, st.qs) }, { name: slug() + '.abc', data: lay ? E.toABC(sc, lay, lyr).abc : st.abc }]), 'application/zip');
 }
 function openPdf() {
   const sc = st.sc; if (!sc || !sc.events.length || !window.ABCJS) { say('Todavía no hay notas que guardar.'); return; }
@@ -3406,7 +3422,7 @@ async function stopLive(discard) {
 /* ---------- Mis partituras: se guardan en el dispositivo (solo notas y letra, nunca audio) ---------- */
 const DOCK = 'neshama-partitura-doc', LIBK = 'neshama-partitura-lib';
 function docOf() {
-  return { v: 2, lock: !!st.lock, ch: (st.chords || []).map(c => [+c.t.toFixed(4), c.r, c.q || '', c.f || 0]), title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, cur: st.cur,
+  return { v: 2, lock: !!st.lock, ch: (st.chords || []).map(c => [+c.t.toFixed(4), c.r, c.q || '', c.f || 0]), title: st.title, bpm: st.bpm, meter: st.meter, pickup: st.pickup, anchor: st.anchor, key: st.key, clef: st.clef, auto: !!st.auto, fmt: st.fmt, grid: st.grid, fill: st.fill, trim: st.trim, cur: st.cur,
     voices: st.voices.map(v => ({ p: v.part, s: +(v.shift || 0).toFixed(3), d: +(v.duration || 0).toFixed(2), w: v.wpos || 0, l: (v.lyr || '').slice(0, 6000),
       n: v.notes.filter(n => !n.deleted).map(n => [+n.start.toFixed(4), +n.end.toFixed(4), n.midi, (n.exact ? 1 : 0) | (n.hand ? 2 : 0) | ((n.fx || 0) & 60)]) })) };
 }
@@ -3434,6 +3450,8 @@ function applyDoc(d) {
     chords: (Array.isArray(d.ch) ? d.ch : []).filter(a => Array.isArray(a) && isFinite(a[0]) && a[1] >= 0 && a[1] < 12 && QSUF[a[2] || ''] != null).slice(0, 2000).map(a => ({ t: +a[0], r: +a[1], q: a[2] || '', f: Math.sign(+a[3] || 0) })) });
   if (d.fmt === 'coro' || d.fmt === '4') st.fmt = d.fmt;
   if (d.grid === 1 || d.grid === 2) st.grid = d.grid;
+  if (['auto', '0', '0.5', '1', '2'].includes(d.fill)) st.fill = d.fill;
+  if (typeof d.trim === 'boolean') st.trim = d.trim;
   return true;
 }
 function libLoad() {
@@ -3764,6 +3782,9 @@ function bind() {
   q('#pt-tapb').onclick = openTap;
   qq('#pt-meter button').forEach(b => b.onclick = () => setMeter(b.dataset.m));
   qq('#pt-grid button').forEach(b => b.onclick = () => { st.grid = +b.dataset.g; savePrefs(); sync(); render(); });
+  qq('#pt-fill button').forEach(b => b.onclick = () => { st.fill = b.dataset.f; savePrefs(); sync(); render(); });
+  qq('#pt-qs button').forEach(b => b.onclick = () => { st.qs = +b.dataset.q; savePrefs(); sync(); });
+  q('#pt-trim').onchange = e => { st.trim = e.target.checked; savePrefs(); sync(); render(); };
   qq('#pt-clef button').forEach(b => b.onclick = () => { st.clef = b.dataset.c; sync(); render(); });
   qq('#pt-view [data-vw]').forEach(b => b.onclick = () => { if (st.view === b.dataset.vw) return; st.view = b.dataset.vw; st.sel = null; st.msel = null; savePrefs(); render(); });
   q('#pt-tinst').onchange = e => { st.tinst = e.target.value === 'gtr' ? 'gtr' : 'band'; savePrefs(); render(); };
